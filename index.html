@@ -1,80 +1,399 @@
-app.innerHTML = 
-        <div class="badge">${CATEGORIES[selectedCategory].name} • ${item.level}</div>
-        <p>Savol ${qIndex + 1} / ${qs.length}</p>
-        <h2>${item.q}</h2>
-        <div class="grid">
-          ${item.a.map((opt, i) => <div class="c${i}" style="padding:14px; border-radius:12px; font-weight:700;">${opt}</div>).join("")}
-        </div>
-        <p style="margin-top:14px;">Javob berdi: ${answeredCount} / ${totalPlayers}</p>
-        <button class="btn-green" onclick="${isLast ? "finishHost()" : sendQuestion(${qIndex + 1})}">
-          ${isLast ? "Natijani yakunlash" : "Keyingi savol"}
-        </button>
-      ;
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brain Rush</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e1035, #3b6998);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 660px;
+      background: rgba(15, 18, 34, 0.94);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+    h1, h2, h3 { margin-bottom: 12px; }
+    p { margin-bottom: 14px; color: #cbd5e1; }
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: none;
+      margin-bottom: 12px;
+      font-size: 16px;
+      color: #0f172a;
+      background: #fff;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 20px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      margin: 6px;
+    }
+    .btn-blue { background: #2563eb; }
+    .btn-green { background: #16a34a; }
+    .btn-purple { background: #7c3aed; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .c0 { background: #e21b3c; }
+    .c1 { background: #1368ce; }
+    .c2 { background: #d89e00; }
+    .c3 { background: #26890c; }
+    .code-box { font-size: 28px; font-weight: 900; letter-spacing: 3px; color: #facc15; margin: 10px 0; }
+    .badge {
+      display: inline-block;
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .players { list-style: none; margin: 12px 0; }
+    .players li {
+      background: rgba(255,255,255,0.1);
+      padding: 9px 12px;
+      border-radius: 10px;
+      margin: 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="app"></div>
+
+  <script>
+    var PREFIX = "brainrush_uz_";
+
+    var CATEGORIES = {
+      mantiq: {
+        name: "Mantiqiy",
+        questions: [
+          { level: "1-bosqich • Oson", q: "Soat 08:00 da 3 soatdan keyin soat necha bo‘ladi?", a: ["10:00", "11:00", "12:00", "05:00"], ok: 1 },
+          { level: "2-bosqich • O‘rtacha", q: "Ketma-ketlikni davom ettiring: 2, 6, 12, 20, ?", a: ["28", "30", "32", "36"], ok: 1 },
+          { level: "3-bosqich • Qiyin", q: "5 ta mashina 5 daqiqada 5 ta detal tayyorlasa, 100 ta mashina 100 ta detalni necha daqiqada tayyorlaydi?", a: ["100 daqiqa", "20 daqiqa", "5 daqiqa", "50 daqiqa"], ok: 2 },
+          { level: "4-bosqich • Murakkab", q: "Qutida 4 ta qizil va 6 ta ko‘k shar bor. Ko‘rmay turib albatta har ikki rangdan kamida 1 tadan olish uchun eng kamida nechta shar olish kerak?", a: ["2 ta", "5 ta", "7 ta", "8 ta"], ok: 2 },
+          { level: "5-bosqich • Ekspert", q: "Agar bugun chorshanba bo‘lsa, 100 kundan keyin haftaning qaysi kuni bo‘ladi?", a: ["Juma", "Shanba", "Yakshanba", "Dushanba"], ok: 0 }
+        ]
+      },
+      sport: {
+        name: "Sport",
+        questions: [
+          { level: "1-bosqich • Oson", q: "Basketbol jamoasida maydonda bir vaqtda nechta o‘yinchi harakatlanadi?", a: ["5 ta", "6 ta", "7 ta", "8 ta"], ok: 0 },
+          { level: "2-bosqich • O‘rtacha", q: "Olimpiya o‘yinlari odatda necha yilda bir marta o‘tkaziladi?", a: ["2 yilda", "4 yilda", "5 yilda", "6 yilda"], ok: 1 },
+          { level: "3-bosqich • Qiyin", q: "Katta dubulg‘a (Grand Slam) tennis turnirlaridan qaysi biri tuproq (grunt) kortda o‘tkaziladi?", a: ["Uimbldon", "Australian Open", "Roland Garros", "US Open"], ok: 2 },
+          { level: "4-bosqich • Murakkab", q: "Boksda ringda bir raund odatda necha daqiqa davom etadi (professional erkaklar boksida)?", a: ["2 daqiqa", "3 daqiqa", "4 daqiqa", "5 daqiqa"], ok: 1 },
+          { level: "5-bosqich • Ekspert", q: "Marafon masofasi rasman qanchaga teng?", a: ["40,000 m", "41,195 m", "42,195 m", "45,000 m"], ok: 2 }
+        ]
+      },
+      kino: {
+        name: "Multfilm va kino",
+        questions: [
+          { level: "1-bosqich • Oson", q: "«Shrek» multfilmidagi asosiy yashil maxluqning do‘sti kim?", a: ["Eshak", "Mushuk", "Ayig‘", "Ot"], ok: 0 },
+          { level: "2-bosqich • O‘rtacha", q: "«Kung Fu Panda» multfilmi qahramoni ismini ayting.", a: ["Tigress", "Po", "Mantis", "Shifu"], ok: 1 },
+          { level: "3-bosqich • Qiyin", q: "«Uddalab bo‘lmas topshiriq» (Mission: Impossible) filmlaridagi bosh rol ijrochisi kim?", a: ["Tom Cruise", "Brad Pitt", "Matt Damon", "Keanu Reeves"], ok: 0 },
+          { level: "4-bosqich • Murakkab", q: "«Qirol Sher» (The Lion King, 1994) multfilmida Simbaning amakisi ismi nima?", a: ["Mufasa", "Scar", "Timon", "Zazu"], ok: 1 },
+          { level: "5-bosqich • Ekspert", q: "«Ruhlar olib ketgan» (Spirited Away) anime filmi rejissyori kim?", a: ["Makoto Shinkai", "Hayao Miyazaki", "Mamoru Hosoda", "Satoshi Kon"], ok: 1 }
+        ]
+      },
+      futbol: {
+        name: "Futbol",
+        questions: [
+          { level: "1-bosqich • Oson", q: "Futbol o‘yinida bir jamoada maydonda nechta o‘yinchi (darvozabon bilan birga) bo‘ladi?", a: ["9 ta", "10 ta", "11 ta", "12 ta"], ok: 2 },
+          { level: "2-bosqich • O‘rtacha", q: "Futbol bo‘yicha Jahon chempionati kubogini eng ko‘p yutgan terma jamoa qaysi?", a: ["Germaniya", "Argentina", "Braziliya", "Italiya"], ok: 2 },
+          { level: "3-bosqich • Qiyin", q: "UEFA Chempionlar Ligasi tarixida eng ko‘p g‘olib chiqqan klub qaysi?", a: ["Milan", "Barselona", "Bavariya", "Real Madrid"], ok: 3 },
+          { level: "4-bosqich • Murakkab", q: "«Oltin to‘p» (Ballon d'Or) sovrinini tarixda eng ko‘p qo‘lga kiritgan futbolchi kim?", a: ["Cristiano Ronaldo", "Lionel Messi", "Michel Platini", "Johan Cruyff"], ok: 1 },
+          { level: "5-bosqich • Ekspert", q: "Jahon chempionati finali tarixida eng ko‘p gol urgan futbolchi kim?", a: ["Miroslav Klose", "Pelé", "Kylian Mbappé", "Ronaldo Nazário"], ok: 2 }
+        ]
+      }
+    };
+
+    var app = document.getElementById("app");
+    var peer = null;
+    var role = null;
+    var roomCode = "";
+    var selectedCategory = "mantiq";
+    var connections = [];
+    var hostConn = null;
+    var players = {};
+    var qIndex = 0;
+
+    function activeQuestions() {
+      return CATEGORIES[selectedCategory].questions;
+    }
+
+    function randomCode() {
+      var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      var out = "";
+      for (var i = 0; i < 5; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function broadcast(data) {
+      for (var i = 0; i < connections.length; i++) {
+        if (connections[i].open) connections[i].send(data);
+      }
+    }
+
+    function initHome() {
+      var hashCode = location.hash.replace("#", "").trim().toUpperCase();
+      if (hashCode) {
+        renderJoinForm(hashCode);
+        return;
+      }
+      app.innerHTML =
+        "<h1>⚡ Brain Rush</h1>" +
+        "<p>Bo‘lim tanlang va xona yarating yoki kod bilan kiring</p>" +
+        "<button class=\"btn-green\" onclick=\"renderHostSetup()\">Boshlovchi (Xona yaratish)</button>" +
+        "<button class=\"btn-blue\" onclick=\"renderJoinForm('')\">Kod bilan kirish</button>";
+    }
+
+    function renderHostSetup() {
+      app.innerHTML =
+        "<h2>Bo‘limni tanlang</h2>" +
+        "<p>Savollar osondan qiyinlashib boradi</p>" +
+        "<select id=\"catSelect\">" +
+          "<option value=\"mantiq\">🧠 Mantiqiy (5 savol)</option>" +
+          "<option value=\"sport\">🏅 Sport (5 savol)</option>" +
+          "<option value=\"kino\">🎬 Multfilm va kino (5 savol)</option>" +
+          "<option value=\"futbol\">⚽ Futbol (5 savol)</option>" +
+        "</select>" +
+        "<button class=\"btn-green\" onclick=\"startHost()\">Xona ochish</button>" +
+        "<button class=\"btn-blue\" onclick=\"initHome()\">Orqaga</button>";
+    }
+
+    function renderJoinForm(prefillCode) {
+      app.innerHTML =
+        "<h2>O‘yinga kirish</h2>" +
+        "<input id=\"codeInput\" placeholder=\"Xona kodi (masalan: HDSZS)\" value=\"" + prefillCode + "\" />" +
+        "<input id=\"nameInput\" placeholder=\"Ismingiz\" />" +
+        "<button class=\"btn-blue\" onclick=\"joinRoom()\">Ulanish</button>";
+    }
+
+    function startHost() {
+      var sel = document.getElementById("catSelect");
+      if (sel) selectedCategory = sel.value;
+
+      role = "host";
+      roomCode = randomCode();
+      location.hash = roomCode;
+      players = {};
+      connections = [];
+      qIndex = 0;
+
+      app.innerHTML =
+        "<h2>Boshlovchiga ulanmoqda...</h2>" +
+        "<p>Bo‘lim: " + CATEGORIES[selectedCategory].name + "</p>";
+
+      peer = new Peer(PREFIX + roomCode);
+      peer.on("open", function() {
+        renderLobbyHost();
+      });
+      peer.on("error", function() {
+        app.innerHTML =
+          "<h2>Xatolik</h2>" +
+          "<p>Xona ochilmadi. Qayta urining.</p>" +
+          "<button class=\"btn-blue\" onclick=\"startHost()\">Qayta</button>";
+      });
+      peer.on("connection", function(conn) {
+        connections.push(conn);
+        conn.on("data", function(msg) {
+          if (msg.type === "join") {
+            players[conn.peer] = { name: msg.name || "O‘yinchi", score: 0, answered: false };
+            renderLobbyHost();
+          }
+          if (msg.type === "answer" && players[conn.peer] && !players[conn.peer].answered) {
+            var qs = activeQuestions();
+            players[conn.peer].answered = true;
+            if (msg.idx === qs[qIndex].ok) {
+              players[conn.peer].score += 1000 + qIndex * 250;
+            }
+            renderHostQuestion();
+          }
+        });
+        conn.on("close", function() {
+          delete players[conn.peer];
+          connections = connections.filter(function(x) { return x !== conn; });
+          if (role === "host" && qIndex === 0) renderLobbyHost();
+        });
+      });
+    }
+
+    function renderLobbyHost() {
+      var catName = CATEGORIES[selectedCategory].name;
+      var shareUrl = location.origin + location.pathname + "#" + roomCode;
+      var keys = Object.keys(players);
+      var list = "";
+      for (var i = 0; i < keys.length; i++) {
+        var p = players[keys[i]];
+        list += "<li><span>" + p.name + "</span><strong>" + p.score + " ball</strong></li>";
+      }
+      if (!list) list = "<li><span>Hali hech kim kirmadi...</span></li>";
+
+      app.innerHTML =
+        "<div class=\"badge\">Bo‘lim: " + catName + "</div>" +
+        "<p>Xona kodi:</p>" +
+        "<div class=\"code-box\">" + roomCode + "</div>" +
+        "<p style=\"font-size:13px; word-break:break-all;\">" + shareUrl + "</p>" +
+        "<h3>O‘yinchilar (" + keys.length + "):</h3>" +
+        "<ul class=\"players\">" + list + "</ul>" +
+        "<button class=\"btn-green\" onclick=\"sendQuestion(0)\">O‘yinni boshlash</button>" +
+        "<button class=\"btn-purple\" onclick=\"renderHostSetup()\">Bo‘limni o‘zgartirish</button>";
+    }
+
+    function sendQuestion(index) {
+      qIndex = index;
+      var qs = activeQuestions();
+      var keys = Object.keys(players);
+      for (var i = 0; i < keys.length; i++) {
+        players[keys[i]].answered = false;
+      }
+      var item = qs[qIndex];
+      broadcast({
+        type: "question",
+        categoryName: CATEGORIES[selectedCategory].name,
+        level: item.level,
+        qIndex: qIndex,
+        q: item.q,
+        a: item.a,
+        total: qs.length
+      });
+      renderHostQuestion();
+    }
+
+    function renderHostQuestion() {
+      var qs = activeQuestions();
+      var item = qs[qIndex];
+      var keys = Object.keys(players);
+      var answeredCount = 0;
+      for (var i = 0; i < keys.length; i++) {
+        if (players[keys[i]].answered) answeredCount++;
+      }
+      var isLast = qIndex >= qs.length - 1;
+
+      var optsHtml = "";
+      for (var j = 0; j < item.a.length; j++) {
+        optsHtml += "<div class=\"c" + j + "\" style=\"padding:14px; border-radius:12px; font-weight:700;\">" + item.a[j] + "</div>";
+      }
+
+      var nextAction = isLast ? "finishHost()" : ("sendQuestion(" + (qIndex + 1) + ")");
+      var nextLabel = isLast ? "Natijani yakunlash" : "Keyingi savol";
+
+      app.innerHTML =
+        "<div class=\"badge\">" + CATEGORIES[selectedCategory].name + " • " + item.level + "</div>" +
+        "<p>Savol " + (qIndex + 1) + " / " + qs.length + "</p>" +
+        "<h2>" + item.q + "</h2>" +
+        "<div class=\"grid\">" + optsHtml + "</div>" +
+        "<p style=\"margin-top:14px;\">Javob berdi: " + answeredCount + " / " + keys.length + "</p>" +
+        "<button class=\"btn-green\" onclick=\"" + nextAction + "\">" + nextLabel + "</button>";
     }
 
     function finishHost() {
-      const ranking = Object.values(players).sort((a, b) => b.score - a.score);
-      broadcast({ type: "end", ranking });
-      app.innerHTML = 
-        <div class="badge">Bo‘lim: ${CATEGORIES[selectedCategory].name}</div>
-        <h2>🏆 Yakuniy natija</h2>
-        <ul class="players">
-          ${ranking.map((p, i) => <li><span>#${i + 1} ${p.name}</span><strong>${p.score} ball</strong></li>).join("")}
-        </ul>
-        <button class="btn-blue" onclick="renderLobbyHost()">Shu bo‘limda yangi raund</button>
-        <button class="btn-green" onclick="renderHostSetup()">Boshqa bo‘lim tanlash</button>
-      ;
+      var keys = Object.keys(players);
+      var ranking = [];
+      for (var i = 0; i < keys.length; i++) ranking.push(players[keys[i]]);
+      ranking.sort(function(a, b) { return b.score - a.score; });
+      broadcast({ type: "end", ranking: ranking });
+
+      var rankHtml = "";
+      for (var j = 0; j < ranking.length; j++) {
+        rankHtml += "<li><span>#" + (j + 1) + " " + ranking[j].name + "</span><strong>" + ranking[j].score + " ball</strong></li>";
+      }
+
+      app.innerHTML =
+        "<div class=\"badge\">Bo‘lim: " + CATEGORIES[selectedCategory].name + "</div>" +
+        "<h2>🏆 Yakuniy natija</h2>" +
+        "<ul class=\"players\">" + rankHtml + "</ul>" +
+        "<button class=\"btn-blue\" onclick=\"renderLobbyHost()\">Shu bo‘limda yangi raund</button>" +
+        "<button class=\"btn-green\" onclick=\"renderHostSetup()\">Boshqa bo‘lim tanlash</button>";
     }
 
     function joinRoom() {
       role = "player";
       roomCode = document.getElementById("codeInput").value.trim().toUpperCase();
-      const name = document.getElementById("nameInput").value.trim() || "O‘yinchi";
-      if (!roomCode) return alert("Xona kodini kiriting");
+      var name = document.getElementById("nameInput").value.trim() || "O‘yinchi";
+      if (!roomCode) {
+        alert("Xona kodini kiriting");
+        return;
+      }
 
       location.hash = roomCode;
-      app.innerHTML = <h2>Boshlovchiga ulanmoqda...</h2><p>Xona: ${roomCode}</p>;
+      app.innerHTML =
+        "<h2>Boshlovchiga ulanmoqda...</h2>" +
+        "<p>Xona: " + roomCode + "</p>";
 
       peer = new Peer();
-      peer.on("open", () => {
+      peer.on("open", function() {
         hostConn = peer.connect(PREFIX + roomCode);
-        hostConn.on("open", () => {
-          hostConn.send({ type: "join", name });
-          app.innerHTML = <h2>Ulandi!</h2><p>Boshlovchi bo‘limni boshlashini kuting...</p>;
+        hostConn.on("open", function() {
+          hostConn.send({ type: "join", name: name });
+          app.innerHTML =
+            "<h2>Ulandi!</h2>" +
+            "<p>Boshlovchi bo‘limni boshlashini kuting...</p>";
         });
-        hostConn.on("data", msg => {
+        hostConn.on("data", function(msg) {
           if (msg.type === "question") {
-            app.innerHTML = 
-              <div class="badge">${msg.categoryName} • ${msg.level}</div>
-              <p>Savol ${msg.qIndex + 1} / ${msg.total}</p>
-              <h2>${msg.q}</h2>
-              <div class="grid">
-                ${msg.a.map((opt, i) => <button class="c${i}" onclick="sendAnswer(${i})">${opt}</button>).join("")}
-              </div>
-            ;
+            var btns = "";
+            for (var i = 0; i < msg.a.length; i++) {
+              btns += "<button class=\"c" + i + "\" onclick=\"sendAnswer(" + i + ")\">" + msg.a[i] + "</button>";
+            }
+            app.innerHTML =
+              "<div class=\"badge\">" + msg.categoryName + " • " + msg.level + "</div>" +
+              "<p>Savol " + (msg.qIndex + 1) + " / " + msg.total + "</p>" +
+              "<h2>" + msg.q + "</h2>" +
+              "<div class=\"grid\">" + btns + "</div>";
           }
           if (msg.type === "end") {
-            app.innerHTML = 
-              <h2>🏆 O‘yin tugadi</h2>
-              <ul class="players">
-                ${msg.ranking.map((p, i) => <li><span>#${i + 1} ${p.name}</span><strong>${p.score} ball</strong></li>).join("")}
-              </ul>
-            ;
+            var rows = "";
+            for (var j = 0; j < msg.ranking.length; j++) {
+              rows += "<li><span>#" + (j + 1) + " " + msg.ranking[j].name + "</span><strong>" + msg.ranking[j].score + " ball</strong></li>";
+            }
+            app.innerHTML =
+              "<h2>🏆 O‘yin tugadi</h2>" +
+              "<ul class=\"players\">" + rows + "</ul>";
           }
         });
-        hostConn.on("close", () => {
-          app.innerHTML = <h2>Aloqa uzildi</h2><button class="btn-blue" onclick="location.reload()">Qayta ulanish</button>;
+        hostConn.on("close", function() {
+          app.innerHTML =
+            "<h2>Aloqa uzildi</h2>" +
+            "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta ulanish</button>";
         });
       });
-      peer.on("error", () => {
-        app.innerHTML = <h2>Ulanib bo‘lmadi</h2><p>Xona kodi noto‘g‘ri yoki boshlovchi yopiq.</p><button class="btn-blue" onclick="location.reload()">Qayta urinish</button>;
+      peer.on("error", function() {
+        app.innerHTML =
+          "<h2>Ulanib bo‘lmadi</h2>" +
+          "<p>Xona kodi noto‘g‘ri yoki boshlovchi yopiq.</p>" +
+          "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta urinish</button>";
       });
     }
 
     function sendAnswer(idx) {
       if (hostConn && hostConn.open) {
-        hostConn.send({ type: "answer", idx });
-        app.innerHTML = <h2>Javob yuborildi!</h2><p>Keyingi savolni kuting...</p>;
+        hostConn.send({ type: "answer", idx: idx });
+        app.innerHTML =
+          "<h2>Javob yuborildi!</h2>" +
+          "<p>Keyingi savolni kuting...</p>";
       }
     }
 
