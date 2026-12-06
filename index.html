@@ -1,67 +1,84 @@
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Brain Rush</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body {
-      min-height: 100vh;
-      background: linear-gradient(135deg, #1e1035, #3b6998);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+app.innerHTML = 
+        <div class="badge">${CATEGORIES[selectedCategory].name} • ${item.level}</div>
+        <p>Savol ${qIndex + 1} / ${qs.length}</p>
+        <h2>${item.q}</h2>
+        <div class="grid">
+          ${item.a.map((opt, i) => <div class="c${i}" style="padding:14px; border-radius:12px; font-weight:700;">${opt}</div>).join("")}
+        </div>
+        <p style="margin-top:14px;">Javob berdi: ${answeredCount} / ${totalPlayers}</p>
+        <button class="btn-green" onclick="${isLast ? "finishHost()" : sendQuestion(${qIndex + 1})}">
+          ${isLast ? "Natijani yakunlash" : "Keyingi savol"}
+        </button>
+      ;
     }
-    .card {
-      width: 100%;
-      max-width: 640px;
-      background: rgba(15, 18, 34, 0.92);
-      border-radius: 20px;
-      padding: 24px;
-      text-align: center;
-    }
-    h1, h2 { margin-bottom: 14px; }
-    p { margin-bottom: 14px; color: #cbd5e1; }
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: none;
-      margin-bottom: 12px;
-      font-size: 16px;
-    }
-    button {
-      border: none;
-      border-radius: 12px;
-      padding: 13px 20px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      color: #fff;
-      margin: 6px;
-    }
-    .btn-blue { background: #2563eb; }
-    .btn-green { background: #16a34a; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-    .c0 { background: #e21b3c; }
-    .c1 { background: #1368ce; }
-    .c2 { background: #d89e00; }
-    .c3 { background: #26890c; }
-    .code-box { font-size: 28px; font-weight: 900; letter-spacing: 3px; color: #facc15; margin: 10px 0; }
-    .players { list-style: none; margin: 12px 0; }
-    .players li { background: rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 10px; margin: 6px 0; }
-  </style>
-</head>
-<body>
-  <div class="card" id="app"></div>
 
-  <script>
-    const PREFIX = "brainrush_uz_";
-    const QUESTIONS = [
-      { q: "O‘zbekiston poytaxti?", a: ["Samarqand", "Toshkent", "Buxoro", "Xiva"], ok: 1 },
-      { q: "12 × 5 = ?", a: ["50", "55", "60", "65"], ok: 2 },
-      { q: "Eng katta okean?", a: ["Atlantika", "Hind", "Tinch", "Arktika"], ok:
+    function finishHost() {
+      const ranking = Object.values(players).sort((a, b) => b.score - a.score);
+      broadcast({ type: "end", ranking });
+      app.innerHTML = 
+        <div class="badge">Bo‘lim: ${CATEGORIES[selectedCategory].name}</div>
+        <h2>🏆 Yakuniy natija</h2>
+        <ul class="players">
+          ${ranking.map((p, i) => <li><span>#${i + 1} ${p.name}</span><strong>${p.score} ball</strong></li>).join("")}
+        </ul>
+        <button class="btn-blue" onclick="renderLobbyHost()">Shu bo‘limda yangi raund</button>
+        <button class="btn-green" onclick="renderHostSetup()">Boshqa bo‘lim tanlash</button>
+      ;
+    }
+
+    function joinRoom() {
+      role = "player";
+      roomCode = document.getElementById("codeInput").value.trim().toUpperCase();
+      const name = document.getElementById("nameInput").value.trim() || "O‘yinchi";
+      if (!roomCode) return alert("Xona kodini kiriting");
+
+      location.hash = roomCode;
+      app.innerHTML = <h2>Boshlovchiga ulanmoqda...</h2><p>Xona: ${roomCode}</p>;
+
+      peer = new Peer();
+      peer.on("open", () => {
+        hostConn = peer.connect(PREFIX + roomCode);
+        hostConn.on("open", () => {
+          hostConn.send({ type: "join", name });
+          app.innerHTML = <h2>Ulandi!</h2><p>Boshlovchi bo‘limni boshlashini kuting...</p>;
+        });
+        hostConn.on("data", msg => {
+          if (msg.type === "question") {
+            app.innerHTML = 
+              <div class="badge">${msg.categoryName} • ${msg.level}</div>
+              <p>Savol ${msg.qIndex + 1} / ${msg.total}</p>
+              <h2>${msg.q}</h2>
+              <div class="grid">
+                ${msg.a.map((opt, i) => <button class="c${i}" onclick="sendAnswer(${i})">${opt}</button>).join("")}
+              </div>
+            ;
+          }
+          if (msg.type === "end") {
+            app.innerHTML = 
+              <h2>🏆 O‘yin tugadi</h2>
+              <ul class="players">
+                ${msg.ranking.map((p, i) => <li><span>#${i + 1} ${p.name}</span><strong>${p.score} ball</strong></li>).join("")}
+              </ul>
+            ;
+          }
+        });
+        hostConn.on("close", () => {
+          app.innerHTML = <h2>Aloqa uzildi</h2><button class="btn-blue" onclick="location.reload()">Qayta ulanish</button>;
+        });
+      });
+      peer.on("error", () => {
+        app.innerHTML = <h2>Ulanib bo‘lmadi</h2><p>Xona kodi noto‘g‘ri yoki boshlovchi yopiq.</p><button class="btn-blue" onclick="location.reload()">Qayta urinish</button>;
+      });
+    }
+
+    function sendAnswer(idx) {
+      if (hostConn && hostConn.open) {
+        hostConn.send({ type: "answer", idx });
+        app.innerHTML = <h2>Javob yuborildi!</h2><p>Keyingi savolni kuting...</p>;
+      }
+    }
+
+    initHome();
+  </script>
+</body>
+</html>
