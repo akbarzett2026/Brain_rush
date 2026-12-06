@@ -18,11 +18,12 @@
     }
     .card {
       width: 100%;
-      max-width: 660px;
-      background: rgba(15, 18, 34, 0.94);
+      max-width: 680px;
+      background: rgba(15, 18, 34, 0.95);
       border-radius: 20px;
       padding: 24px;
       text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
     h1, h2, h3 { margin-bottom: 12px; }
     p { margin-bottom: 14px; color: #cbd5e1; }
@@ -76,53 +77,115 @@
       justify-content: space-between;
       align-items: center;
     }
+    .status { font-size: 13px; color: #93c5fd; margin-top: 8px; }
   </style>
 </head>
 <body>
   <div class="card" id="app"></div>
 
   <script>
-    var PREFIX = "brainrush_uz_";
+    var PREFIX = "brainrush_net_v2_";
+
+    var PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" },
+          { urls: "stun:global.stun.twilio.com:3478" },
+          {
+            urls: "turn:openrelay.metered.ca:80",
+            username: "openrelayproject",
+            credential: "openrelayproject"
+          },
+          {
+            urls: "turn:openrelay.metered.ca:443",
+            username: "openrelayproject",
+            credential: "openrelayproject"
+          },
+          {
+            urls: "turn:openrelay.metered.ca:443?transport=tcp",
+            username: "openrelayproject",
+            credential: "openrelayproject"
+          }
+        ]
+      }
+    };
 
     var CATEGORIES = {
-      mantiq: {
-        name: "Mantiqiy",
-        questions: [
-          { level: "1-bosqich • Oson", q: "Soat 08:00 da 3 soatdan keyin soat necha bo‘ladi?", a: ["10:00", "11:00", "12:00", "05:00"], ok: 1 },
-          { level: "2-bosqich • O‘rtacha", q: "Ketma-ketlikni davom ettiring: 2, 6, 12, 20, ?", a: ["28", "30", "32", "36"], ok: 1 },
-          { level: "3-bosqich • Qiyin", q: "5 ta mashina 5 daqiqada 5 ta detal tayyorlasa, 100 ta mashina 100 ta detalni necha daqiqada tayyorlaydi?", a: ["100 daqiqa", "20 daqiqa", "5 daqiqa", "50 daqiqa"], ok: 2 },
-          { level: "4-bosqich • Murakkab", q: "Qutida 4 ta qizil va 6 ta ko‘k shar bor. Ko‘rmay turib albatta har ikki rangdan kamida 1 tadan olish uchun eng kamida nechta shar olish kerak?", a: ["2 ta", "5 ta", "7 ta", "8 ta"], ok: 2 },
-          { level: "5-bosqich • Ekspert", q: "Agar bugun chorshanba bo‘lsa, 100 kundan keyin haftaning qaysi kuni bo‘ladi?", a: ["Juma", "Shanba", "Yakshanba", "Dushanba"], ok: 0 }
-        ]
-      },
       sport: {
         name: "Sport",
         questions: [
-          { level: "1-bosqich • Oson", q: "Basketbol jamoasida maydonda bir vaqtda nechta o‘yinchi harakatlanadi?", a: ["5 ta", "6 ta", "7 ta", "8 ta"], ok: 0 },
-          { level: "2-bosqich • O‘rtacha", q: "Olimpiya o‘yinlari odatda necha yilda bir marta o‘tkaziladi?", a: ["2 yilda", "4 yilda", "5 yilda", "6 yilda"], ok: 1 },
-          { level: "3-bosqich • Qiyin", q: "Katta dubulg‘a (Grand Slam) tennis turnirlaridan qaysi biri tuproq (grunt) kortda o‘tkaziladi?", a: ["Uimbldon", "Australian Open", "Roland Garros", "US Open"], ok: 2 },
-          { level: "4-bosqich • Murakkab", q: "Boksda ringda bir raund odatda necha daqiqa davom etadi (professional erkaklar boksida)?", a: ["2 daqiqa", "3 daqiqa", "4 daqiqa", "5 daqiqa"], ok: 1 },
-          { level: "5-bosqich • Ekspert", q: "Marafon masofasi rasman qanchaga teng?", a: ["40,000 m", "41,195 m", "42,195 m", "45,000 m"], ok: 2 }
+          // 1-5: Oson
+          { level: "Oson", q: "Futbolda bir jamoada maydonda darvozabon bilan birga nechta o‘yinchi bo‘ladi?", a: ["9 ta", "10 ta", "11 ta", "12 ta"], ok: 2 },
+          { level: "Oson", q: "Basketbolda maydonda bir jamoadan nechta o‘yinchi o‘ynaydi?", a: ["5 ta", "6 ta", "7 ta", "8 ta"], ok: 0 },
+          { level: "Oson", q: "Voleybolda maydonda bir jamoada nechta o‘yinchi bo‘ladi?", a: ["5 ta", "6 ta", "7 ta", "8 ta"], ok: 1 },
+          { level: "Oson", q: "Shaxmat taxtasida nechta katak bor?", a: ["32 ta", "48 ta", "64 ta", "81 ta"], ok: 2 },
+          { level: "Oson", q: "Tennisda o‘yin qaysi anjom bilan o‘ynaladi?", a: ["Raketka", "Kiy", "Bita", "Stik"], ok: 0 },
+
+          // 6-10: O'rtacha
+          { level: "O‘rtacha", q: "Yozgi Olimpiya o‘yinlari odatda necha yilda bir marta o‘tkaziladi?", a: ["2 yilda", "3 yilda", "4 yilda", "5 yilda"], ok: 2 },
+          { level: "O‘rtacha", q: "Futbol bo‘yicha Jahon chempionati kubogini eng ko‘p yutgan terma jamoa qaysi?", a: ["Argentina", "Braziliya", "Germaniya", "Fransiya"], ok: 1 },
+          { level: "O‘rtacha", q: "Stol tennisi (ping-pong)da bir partiya odatda necha ochkogacha davom etadi?", a: ["11 ochko", "15 ochko", "21 ochko", "25 ochko"], ok: 0 },
+          { level: "O‘rtacha", q: "Qaysi sport turi «Sport qirolichasi» deb ataladi?", a: ["Suzish", "Yengil atletika", "Gimnastika", "Boks"], ok: 1 },
+          { level: "O‘rtacha", q: "Basketbolda jarima chizig‘idan kirgan to‘p necha ochko beradi?", a: ["1 ochko", "2 ochko", "3 ochko", "4 ochko"], ok: 0 },
+
+          // 11-15: Qiyin
+          { level: "Qiyin", q: "Rasmiy marafon masofasi qanchaga teng?", a: ["40,195 m", "41,195 m", "42,195 m", "43,195 m"], ok: 2 },
+          { level: "Qiyin", q: "Katta dubulg‘a (Grand Slam) turnirlaridan qaysi biri tuproq (grunt) kortda o‘tkaziladi?", a: ["Uimbldon", "Roland Garros", "Australian Open", "US Open"], ok: 1 },
+          { level: "Qiyin", q: "Futbolda qo‘shimcha vaqtning har bir bo‘limi necha daqiqa davom etadi?", a: ["10 daqiqa", "15 daqiqa", "20 daqiqa", "30 daqiqa"], ok: 1 },
+          { level: "Qiyin", q: "Olimpiya bayrog‘idagi beshta halqa nimani anglatadi?", a: ["5 ta medal", "5 ta qit’a", "5 ta sport turi", "5 ta yil"], ok: 1 },
+          { level: "Qiyin", q: "Boksda ringning o‘lchami odatda minimal necha metr bo‘ladi?", a: ["3×3 m", "4×4 m", "4.9×4.9 m", "7×7 m"], ok: 2 }
+        ]
+      },
+      mantiqiy: {
+        name: "Mantiqiy",
+        questions: [
+          // 1-5: Oson
+          { level: "Oson", q: "Soat 09:00 da. 4 soatdan keyin soat necha bo‘ladi?", a: ["12:00", "13:00", "14:00", "01:00"], ok: 1 },
+          { level: "Oson", q: "1 yilda necha oyning oxirida 28 kun bor?", a: ["1 ta oyning", "2 ta oyning", "6 ta oyning", "12 ta oyning"], ok: 3 },
+          { level: "Oson", q: "Stolda 3 ta olma bor edi. Bittasini oldingiz. Sizda nechta olma qoldi?", a: ["1 ta", "2 ta", "3 ta", "0 ta"], ok: 0 },
+          { level: "Oson", q: "Qaysi so‘z boshqalaridan farq qiladi?", a: ["Olma", "Nok", "Shaftoli", "Sabzi"], ok: 3 },
+          { level: "Oson", q: "2 + 2 × 2 nechaga teng?", a: ["6", "8", "4", "10"], ok: 0 },
+
+          // 6-10: O'rtacha
+          { level: "O‘rtacha", q: "Ketma-ketlikni davom ettiring: 2, 6, 12, 20, ?", a: ["28", "30", "32", "36"], ok: 1 },
+          { level: "O‘rtacha", q: "5 ta mashina 5 daqiqada 5 ta detal tayyorlasa, 10 ta mashina 10 ta detalni necha daqiqada tayyorlaydi?", a: ["5 daqiqa", "10 daqiqa", "20 daqiqa", "1 daqiqa"], ok: 0 },
+          { level: "O‘rtacha", q: "Agar bugun chorshanba bo‘lsa, 10 kundan keyin haftaning qaysi kuni bo‘ladi?", a: ["Seshanba", "Juma", "Shanba", "Yakshanba"], ok: 2 },
+          { level: "O‘rtacha", q: "Qutida 5 ta qizil va 5 ta yashil paypoq bor. Qorong‘ida bir xil rangli juft olish uchun eng kamida nechta paypoq olish kerak?", a: ["2 ta", "3 ta", "5 ta", "6 ta"], ok: 1 },
+          { level: "O‘rtacha", q: "Ketma-ketlikda keyingi son qaysi: 1, 1, 2, 3, 5, 8, ?", a: ["11", "12", "13", "15"], ok: 2 },
+
+          // 11-15: Qiyin
+          { level: "Qiyin", q: "Qutida 4 ta qizil va 6 ta ko‘k shar bor. Ko‘rmay turib albatta har ikki rangdan kamida 1 tadan olish uchun eng kamida nechta shar olish kerak?", a: ["2 ta", "5 ta", "7 ta", "8 ta"], ok: 2 },
+          { level: "Qiyin", q: "Agar bugun dushanba bo‘lsa, 100 kundan keyin haftaning qaysi kuni bo‘ladi?", a: ["Chorshanba", "Payshanba", "Juma", "Shanba"], ok: 0 },
+          { level: "Qiyin", q: "3 ta odam 3 ta uyni 3 kunda qursa, 6 ta odam 6 ta uyni necha kunda quradi?", a: ["3 kun", "6 kun", "9 kun", "2 kun"], ok: 0 },
+          { level: "Qiyin", q: "Soat millari bir kecha-kunduzda (24 soatda) soat va minut millari necha marta ustma-ust tushadi?", a: ["20 marta", "22 marta", "24 marta", "48 marta"], ok: 1 },
+          { level: "Qiyin", q: "Xonada 4 ta burchak bor. Har bir burchakda 1 tadan mushuk o‘tiribdi. Har bir mushukning qarshisida 3 ta mushuk o‘tirgan bo‘lsa, xonada jami nechta mushuk bor?", a: ["16 ta", "12 ta", "4 ta", "8 ta"], ok: 2 }
         ]
       },
       kino: {
-        name: "Multfilm va kino",
+        name: "Kino va multfilm",
         questions: [
-          { level: "1-bosqich • Oson", q: "«Shrek» multfilmidagi asosiy yashil maxluqning do‘sti kim?", a: ["Eshak", "Mushuk", "Ayig‘", "Ot"], ok: 0 },
-          { level: "2-bosqich • O‘rtacha", q: "«Kung Fu Panda» multfilmi qahramoni ismini ayting.", a: ["Tigress", "Po", "Mantis", "Shifu"], ok: 1 },
-          { level: "3-bosqich • Qiyin", q: "«Uddalab bo‘lmas topshiriq» (Mission: Impossible) filmlaridagi bosh rol ijrochisi kim?", a: ["Tom Cruise", "Brad Pitt", "Matt Damon", "Keanu Reeves"], ok: 0 },
-          { level: "4-bosqich • Murakkab", q: "«Qirol Sher» (The Lion King, 1994) multfilmida Simbaning amakisi ismi nima?", a: ["Mufasa", "Scar", "Timon", "Zazu"], ok: 1 },
-          { level: "5-bosqich • Ekspert", q: "«Ruhlar olib ketgan» (Spirited Away) anime filmi rejissyori kim?", a: ["Makoto Shinkai", "Hayao Miyazaki", "Mamoru Hosoda", "Satoshi Kon"], ok: 1 }
-        ]
-      },
-      futbol: {
-        name: "Futbol",
-        questions: [
-          { level: "1-bosqich • Oson", q: "Futbol o‘yinida bir jamoada maydonda nechta o‘yinchi (darvozabon bilan birga) bo‘ladi?", a: ["9 ta", "10 ta", "11 ta", "12 ta"], ok: 2 },
-          { level: "2-bosqich • O‘rtacha", q: "Futbol bo‘yicha Jahon chempionati kubogini eng ko‘p yutgan terma jamoa qaysi?", a: ["Germaniya", "Argentina", "Braziliya", "Italiya"], ok: 2 },
-          { level: "3-bosqich • Qiyin", q: "UEFA Chempionlar Ligasi tarixida eng ko‘p g‘olib chiqqan klub qaysi?", a: ["Milan", "Barselona", "Bavariya", "Real Madrid"], ok: 3 },
-          { level: "4-bosqich • Murakkab", q: "«Oltin to‘p» (Ballon d'Or) sovrinini tarixda eng ko‘p qo‘lga kiritgan futbolchi kim?", a: ["Cristiano Ronaldo", "Lionel Messi", "Michel Platini", "Johan Cruyff"], ok: 1 },
-          { level: "5-bosqich • Ekspert", q: "Jahon chempionati finali tarixida eng ko‘p gol urgan futbolchi kim?", a: ["Miroslav Klose", "Pelé", "Kylian Mbappé", "Ronaldo Nazário"], ok: 2 }
+          // 1-5: Oson
+          { level: "Oson", q: "«Shrek» multfilmidagi asosiy yashil maxluqning sodiq do‘sti kim?", a: ["Eshak", "Mushuk", "Ayig‘", "Ot"], ok: 0 },
+          { level: "Oson", q: "«Kung Fu Panda» multfilmi bosh qahramoni ismi nima?", a: ["Po", "Shifu", "Tigress", "Crane"], ok: 0 },
+          { level: "Oson", q: "«O‘rgimchak odam» (Spider-Man) qahramoni qaysi hayvon chaqishidan keyin kuchga ega bo‘ladi?", a: ["Chumoli", "O‘rgimchak", "Ari", "Chayon"], ok: 1 },
+          { level: "Oson", q: "«Tom va Jerry» multfilmida qaysi qahramon sichqon?", a: ["Tom", "Jerry", "Spike", "Tuffy"], ok: 1 },
+          { level: "Oson", q: "«Muzlik davri» (Ice Age) multfilmidagi yong‘oq izlovchi qahramon kim?", a: ["Sid", "Manny", "Diego", "Scrat"], ok: 3 },
+
+          // 6-10: O'rtacha
+          { level: "O‘rtacha", q: "«Qirol Sher» (The Lion King, 1994) multfilmida Simbaning otasi ismi nima?", a: ["Scar", "Mufasa", "Rafiki", "Zazu"], ok: 1 },
+          { level: "O‘rtacha", q: "«O‘yinchoqlar tarixi» (Toy Story) filmidagi kosmonavt o‘yinchoq kim?", a: ["Woody", "Buzz Lightyear", "Rex", "Hamm"], ok: 1 },
+          { level: "O‘rtacha", q: "«Uddalab bo‘lmas topshiriq» (Mission: Impossible) filmlaridagi bosh rol ijrochisi kim?", a: ["Brad Pitt", "Tom Cruise", "Matt Damon", "Keanu Reeves"], ok: 1 },
+          { level: "O‘rtacha", q: "«Garri Potter» filmlaridagi sehrgarlik maktabi qanday ataladi?", a: ["Hogwarts", "Narnia", "Gotham", "Pandora"], ok: 0 },
+          { level: "O‘rtacha", q: "«Avatar» (2009) filmi rejissyori kim?", a: ["Steven Spielberg", "James Cameron", "Christopher Nolan", "Ridley Scott"], ok: 1 },
+
+          // 11-15: Qiyin
+          { level: "Qiyin", q: "«Ruhlar olib ketgan» (Spirited Away) anime filmi rejissyori kim?", a: ["Hayao Miyazaki", "Makoto Shinkai", "Mamoru Hosoda", "Satoshi Kon"], ok: 0 },
+          { level: "Qiyin", q: "«Inception» (Boshlanish, 2010) filmining rejissyori kim?", a: ["Denis Villeneuve", "Christopher Nolan", "Quentin Tarantino", "David Fincher"], ok: 1 },
+          { level: "Qiyin", q: "Pixar studiyasining to‘liq metrajli ilk kompyuter animatsion filmi qaysi?", a: ["A Bug's Life", "Toy Story", "Monsters, Inc.", "Finding Nemo"], ok: 1 },
+          { level: "Qiyin", q: "«Forrest Gump» filmida bosh rolni ijro etgan aktyor kim?", a: ["Tom Hanks", "Robert De Niro", "Al Pacino", "Morgan Freeman"], ok: 0 },
+          { level: "Qiyin", q: "«The Godfather» (Cho‘qintirgan ota, 1972) filmining rejissyori kim?", a: ["Martin Scorsese", "Francis Ford Coppola", "Stanley Kubrick", "Alfred Hitchcock"], ok: 1 }
         ]
       }
     };
@@ -131,7 +194,7 @@
     var peer = null;
     var role = null;
     var roomCode = "";
-    var selectedCategory = "mantiq";
+    var selectedCategory = "sport";
     var connections = [];
     var hostConn = null;
     var players = {};
@@ -164,7 +227,7 @@
       }
       app.innerHTML =
         "<h1>⚡ Brain Rush</h1>" +
-        "<p>Bo‘lim tanlang va xona yarating yoki kod bilan kiring</p>" +
+        "<p>Har kim o‘z internetida (Wi-Fi yoki mobil) ulanib o‘ynay oladi</p>" +
         "<button class=\"btn-green\" onclick=\"renderHostSetup()\">Boshlovchi (Xona yaratish)</button>" +
         "<button class=\"btn-blue\" onclick=\"renderJoinForm('')\">Kod bilan kirish</button>";
     }
@@ -172,12 +235,11 @@
     function renderHostSetup() {
       app.innerHTML =
         "<h2>Bo‘limni tanlang</h2>" +
-        "<p>Savollar osondan qiyinlashib boradi</p>" +
+        "<p>Har bir bo‘limda 15 ta savol: 5 oson, 5 o‘rtacha, 5 qiyin</p>" +
         "<select id=\"catSelect\">" +
-          "<option value=\"mantiq\">🧠 Mantiqiy (5 savol)</option>" +
-          "<option value=\"sport\">🏅 Sport (5 savol)</option>" +
-          "<option value=\"kino\">🎬 Multfilm va kino (5 savol)</option>" +
-          "<option value=\"futbol\">⚽ Futbol (5 savol)</option>" +
+          "<option value=\"sport\">🏅 Sport (15 savol)</option>" +
+          "<option value=\"mantiqiy\">🧠 Mantiqiy (15 savol)</option>" +
+          "<option value=\"kino\">🎬 Kino va multfilm (15 savol)</option>" +
         "</select>" +
         "<button class=\"btn-green\" onclick=\"startHost()\">Xona ochish</button>" +
         "<button class=\"btn-blue\" onclick=\"initHome()\">Orqaga</button>";
@@ -186,6 +248,7 @@
     function renderJoinForm(prefillCode) {
       app.innerHTML =
         "<h2>O‘yinga kirish</h2>" +
+        "<p>O‘zingizning Wi-Fi yoki mobil internetingizdan ulanishingiz mumkin</p>" +
         "<input id=\"codeInput\" placeholder=\"Xona kodi (masalan: HDSZS)\" value=\"" + prefillCode + "\" />" +
         "<input id=\"nameInput\" placeholder=\"Ismingiz\" />" +
         "<button class=\"btn-blue\" onclick=\"joinRoom()\">Ulanish</button>";
@@ -203,19 +266,28 @@
       qIndex = 0;
 
       app.innerHTML =
-        "<h2>Boshlovchiga ulanmoqda...</h2>" +
-        "<p>Bo‘lim: " + CATEGORIES[selectedCategory].name + "</p>";
+        "<h2>Xona yaratilmoqda...</h2>" +
+        "<p>Bo‘lim: " + CATEGORIES[selectedCategory].name + " (15 savol)</p>" +
+        "<div class=\"status\">Tashqi tarmoqlar uchun ulanish tayyorlanmoqda...</div>";
 
-      peer = new Peer(PREFIX + roomCode);
+      if (peer && !peer.destroyed) peer.destroy();
+      peer = new Peer(PREFIX + roomCode, PEER_CONFIG);
+
       peer.on("open", function() {
         renderLobbyHost();
       });
-      peer.on("error", function() {
+
+      peer.on("error", function(err) {
+        var msg = "Xona ochilmadi. Qayta urining.";
+        if (err && err.type === "unavailable-id") {
+          msg = "Bu xona kodi band bo‘lib qoldi. Qayta bosing.";
+        }
         app.innerHTML =
           "<h2>Xatolik</h2>" +
-          "<p>Xona ochilmadi. Qayta urining.</p>" +
+          "<p>" + msg + "</p>" +
           "<button class=\"btn-blue\" onclick=\"startHost()\">Qayta</button>";
       });
+
       peer.on("connection", function(conn) {
         connections.push(conn);
         conn.on("data", function(msg) {
@@ -227,7 +299,8 @@
             var qs = activeQuestions();
             players[conn.peer].answered = true;
             if (msg.idx === qs[qIndex].ok) {
-              players[conn.peer].score += 1000 + qIndex * 250;
+              var bonus = qIndex < 5 ? 1000 : (qIndex < 10 ? 1500 : 2000);
+              players[conn.peer].score += bonus;
             }
             renderHostQuestion();
           }
@@ -252,7 +325,7 @@
       if (!list) list = "<li><span>Hali hech kim kirmadi...</span></li>";
 
       app.innerHTML =
-        "<div class=\"badge\">Bo‘lim: " + catName + "</div>" +
+        "<div class=\"badge\">Bo‘lim: " + catName + " • 15 savol</div>" +
         "<p>Xona kodi:</p>" +
         "<div class=\"code-box\">" + roomCode + "</div>" +
         "<p style=\"font-size:13px; word-break:break-all;\">" + shareUrl + "</p>" +
@@ -341,17 +414,32 @@
       location.hash = roomCode;
       app.innerHTML =
         "<h2>Boshlovchiga ulanmoqda...</h2>" +
-        "<p>Xona: " + roomCode + "</p>";
+        "<p>Xona: " + roomCode + "</p>" +
+        "<div class=\"status\">Boshqa tarmoq orqali ham ulanishga harakat qilinmoqda...</div>";
 
-      peer = new Peer();
+      if (peer && !peer.destroyed) peer.destroy();
+      peer = new Peer(PEER_CONFIG);
+
       peer.on("open", function() {
-        hostConn = peer.connect(PREFIX + roomCode);
+        hostConn = peer.connect(PREFIX + roomCode, { reliable: true });
+
+        var timeoutTimer = setTimeout(function() {
+          if (!hostConn || !hostConn.open) {
+            app.innerHTML =
+              "<h2>Ulanish cho‘zildi</h2>" +
+              "<p>Xona kodi to‘g‘riligini yoki boshlovchi sahifasi ochiqligini tekshiring.</p>" +
+              "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta urinish</button>";
+          }
+        }, 12000);
+
         hostConn.on("open", function() {
+          clearTimeout(timeoutTimer);
           hostConn.send({ type: "join", name: name });
           app.innerHTML =
             "<h2>Ulandi!</h2>" +
-            "<p>Boshlovchi bo‘limni boshlashini kuting...</p>";
+            "<p>Boshlovchi o‘yinni boshlashini kuting...</p>";
         });
+
         hostConn.on("data", function(msg) {
           if (msg.type === "question") {
             var btns = "";
@@ -374,16 +462,27 @@
               "<ul class=\"players\">" + rows + "</ul>";
           }
         });
+
         hostConn.on("close", function() {
+          clearTimeout(timeoutTimer);
           app.innerHTML =
             "<h2>Aloqa uzildi</h2>" +
             "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta ulanish</button>";
         });
+
+        hostConn.on("error", function() {
+          clearTimeout(timeoutTimer);
+          app.innerHTML =
+            "<h2>Ulanib bo‘lmadi</h2>" +
+            "<p>Xona kodi noto‘g‘ri yoki boshlovchi yopiq.</p>" +
+            "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta urinish</button>";
+        });
       });
+
       peer.on("error", function() {
         app.innerHTML =
-          "<h2>Ulanib bo‘lmadi</h2>" +
-          "<p>Xona kodi noto‘g‘ri yoki boshlovchi yopiq.</p>" +
+          "<h2>Tarmoq xatoligi</h2>" +
+          "<p>Internetingizni tekshirib, qayta urinib ko‘ring.</p>" +
           "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta urinish</button>";
       });
     }
