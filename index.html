@@ -394,4 +394,196 @@
         broadcast({ 
             type: 'START_GAME', 
             questions: currentQuestions, 
-            
+                // --- MA'LUMOT ALMASHINUVI (CLIENT) ---
+    function handleClientData(data) {
+        if (data.type === 'UPDATE_PLAYERS') {
+            playersData = data.players;
+            if (data.settings) {
+                gameSettings = data.settings;
+                document.getElementById('lobby-settings-info').innerText = 
+                    `Daraja: ${gameSettings.difficulty.toUpperCase()} | Vaqt: ${gameSettings.timeLimit} soniya`;
+            }
+            updateLobbyPlayers();
+        } else if (data.type === 'START_GAME') {
+            currentQuestions = data.questions;
+            gameSettings = data.settings;
+            startClientGameUI();
+        } else if (data.type === 'NEXT_QUESTION') {
+            loadQuestion(data.index);
+        } else if (data.type === 'END_GAME') {
+            playersData = data.players;
+            showFinalResults();
+        }
+    }
+
+    function updateLobbyPlayers() {
+        const list = document.getElementById('player-list');
+        list.innerHTML = "";
+        Object.values(playersData).forEach(p => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span>👤 ${p.name}</span> <span>${p.score} ball</span>`;
+            list.appendChild(li);
+        });
+    }
+
+    // --- O'YINNI BOSHLASH ---
+    function startGame() {
+        // Tanlangan kategoriya va darajaga mos savollarni olish
+        currentQuestions = questionsDB[gameSettings.category][gameSettings.difficulty];
+        
+        broadcast({ 
+            type: 'START_GAME', 
+            questions: currentQuestions, 
+            settings: gameSettings 
+        });
+
+        startClientGameUI();
+        loadQuestion(0);
+    }
+
+    function startClientGameUI() {
+        document.getElementById('lobby-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        myScore = 0;
+        missedQuestionsCount = 0;
+        document.getElementById('my-score').innerText = myScore;
+    }
+
+    // --- SAVOLNI YUKLASH VA TAYMER ---
+    function loadQuestion(index) {
+        currentQIndex = index;
+        hasAnsweredCurrent = false;
+        clearInterval(timerInterval);
+
+        const qObj = currentQuestions[index];
+        document.getElementById('question-counter').innerText = `Savol: ${index + 1}/${currentQuestions.length}`;
+        document.getElementById('question-text').innerText = qObj.q;
+        document.getElementById('answer-feedback').innerText = "";
+
+        // Variantlarni chiqarish
+        for (let i = 0; i < 4; i++) {
+            const btn = document.getElementById(`opt-${i}`);
+            btn.innerText = qObj.opts[i];
+            btn.disabled = false;
+            btn.classList.remove('admin-correct-mark');
+
+            // AGAR ADMIN PAROLI TO'G'RI KIRITILGAN BO'LSA (group1726) TO'G'RI JAVOBNI KO'RSATISH
+            if (isAdmin && i === qObj.a) {
+                btn.classList.add('admin-correct-mark');
+                btn.innerText += " ✅";
+            }
+        }
+
+        // Taymerni boshlash
+        let timeLeft = gameSettings.timeLimit;
+        document.getElementById('timer-display').innerText = timeLeft;
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer-display').innerText = timeLeft;
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeUp();
+            }
+        }, 1000);
+    }
+
+    // --- JAVOB BERISH ---
+    function submitAnswer(selectedIndex) {
+        if (hasAnsweredCurrent) return;
+        hasAnsweredCurrent = true;
+        missedQuestionsCount = 0; // Javob bergani uchun AFK hisoblagich nolga tushadi
+
+        const qObj = currentQuestions[currentQIndex];
+        disableAllOptions();
+
+        if (selectedIndex === qObj.a) {
+            myScore += 100;
+            document.getElementById('answer-feedback').style.color = "green";
+            document.getElementById('answer-feedback').innerText = "✅ To'g'ri! +100 ball";
+        } else {
+            document.getElementById('answer-feedback').style.color = "red";
+            document.getElementById('answer-feedback').innerText = "❌ Noto'g'ri!";
+        }
+
+        document.getElementById('my-score').innerText = myScore;
+        syncMyScore();
+    }
+
+    // --- VAQT TUGAGANDA (AFK TEKSHIRUVI) ---
+    function handleTimeUp() {
+        disableAllOptions();
+
+        if (!hasAnsweredCurrent) {
+            missedQuestionsCount++;
+            document.getElementById('answer-feedback').style.color = "orange";
+            document.getElementById('answer-feedback').innerText = "⏰ Vaqt tugadi!";
+
+            // AGAR 2 TA SAVOLGA ULGURMASA -> "ARE YOU AFK ?" CHIQADI
+            if (missedQuestionsCount >= 2) {
+                document.getElementById('afk-modal').classList.remove('hidden');
+            }
+        }
+
+        // Host keyingi savolga o'tkazadi
+        if (isHost) {
+            setTimeout(() => {
+                if (currentQIndex + 1 < currentQuestions.length) {
+                    const nextIdx = currentQIndex + 1;
+                    broadcast({ type: 'NEXT_QUESTION', index: nextIdx });
+                    loadQuestion(nextIdx);
+                } else {
+                    broadcast({ type: 'END_GAME', players: playersData });
+                    showFinalResults();
+                }
+            }, 2500);
+        }
+    }
+
+    // --- AFK MODALIDA "HA" TUGMASI BOSILGANDA BARCHA BALLARNI 0 GA TUSHIRISH ---
+    function confirmAfkReset() {
+        myScore = 0; // Barcha yig'ilgan ball 0 ga tushadi
+        missedQuestionsCount = 0;
+        document.getElementById('my-score').innerText = "0";
+        document.getElementById('afk-modal').classList.add('hidden');
+        syncMyScore();
+    }
+
+    function syncMyScore() {
+        if (isHost) {
+            playersData[peer.id].score = myScore;
+        } else if (hostConn && hostConn.open) {
+            hostConn.send({ type: 'SCORE_UPDATE', score: myScore });
+        }
+    }
+
+    function disableAllOptions() {
+        for (let i = 0; i < 4; i++) {
+            document.getElementById(`opt-${i}`).disabled = true;
+        }
+    }
+
+    // --- YAKUNIY NATIJALAR ---
+    function showFinalResults() {
+        clearInterval(timerInterval);
+        document.getElementById('afk-modal').classList.add('hidden');
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        if (isHost) playersData[peer.id].score = myScore;
+
+        const sortedPlayers = Object.values(playersData).sort((a, b) => b.score - a.score);
+        const list = document.getElementById('final-leaderboard');
+        list.innerHTML = "";
+
+        sortedPlayers.forEach((p, idx) => {
+            const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : "🏅";
+            const li = document.createElement('li');
+            li.innerHTML = `<span>${medal} ${p.name}</span> <span>${p.score} ball</span>`;
+            list.appendChild(li);
+        });
+    }
+</script>
+</body>
+</html>
