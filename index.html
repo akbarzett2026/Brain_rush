@@ -1,502 +1,397 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Brain Rush</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body {
-      min-height: 100vh;
-      background: linear-gradient(135deg, #1e1035, #3b6998);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .card {
-      width: 100%;
-      max-width: 680px;
-      background: rgba(15, 18, 34, 0.95);
-      border-radius: 20px;
-      padding: 24px;
-      text-align: center;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    }
-    h1, h2, h3 { margin-bottom: 12px; }
-    p { margin-bottom: 14px; color: #cbd5e1; }
-    input, select {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: none;
-      margin-bottom: 12px;
-      font-size: 16px;
-      color: #0f172a;
-      background: #fff;
-    }
-    button {
-      border: none;
-      border-radius: 12px;
-      padding: 13px 20px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      color: #fff;
-      margin: 6px;
-    }
-    .btn-blue { background: #2563eb; }
-    .btn-green { background: #16a34a; }
-    .btn-purple { background: #7c3aed; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-    .c0 { background: #e21b3c; }
-    .c1 { background: #1368ce; }
-    .c2 { background: #d89e00; }
-    .c3 { background: #26890c; }
-    .code-box { font-size: 28px; font-weight: 900; letter-spacing: 3px; color: #facc15; margin: 10px 0; }
-    .badge {
-      display: inline-block;
-      background: rgba(250, 204, 21, 0.16);
-      color: #fde047;
-      border: 1px solid rgba(250, 204, 21, 0.4);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-    .players { list-style: none; margin: 12px 0; }
-    .players li {
-      background: rgba(255,255,255,0.1);
-      padding: 9px 12px;
-      border-radius: 10px;
-      margin: 6px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .status { font-size: 13px; color: #93c5fd; margin-top: 8px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brain Rush - Multiplayer Quiz</title>
+    <!-- Har qanday tarmoqdan ulanish uchun PeerJS kutubxonasi -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --primary: #46178f;
+            --secondary: #1368ce;
+            --red: #e21b3c;
+            --blue: #1368ce;
+            --yellow: #d89e00;
+            --green: #26890c;
+            --bg: #f2f2f2;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background: var(--primary); color: white; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; }
+        .container { background: white; color: #333; width: 100%; max-width: 550px; border-radius: 16px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; }
+        h1 { color: var(--primary); margin-bottom: 15px; font-size: 2rem; }
+        .hidden { display: none !important; }
+        
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 2px solid #ddd; font-size: 16px; }
+        button { background: var(--primary); color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { opacity: 0.9; transform: scale(1.01); }
+        button.secondary { background: var(--secondary); }
+        button.danger { background: var(--red); }
+        button.success { background: var(--green); }
+
+        .settings-box { background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px solid #e0e0e0; margin: 15px 0; text-align: left; }
+        .settings-box label { font-weight: bold; font-size: 14px; color: #555; display: block; margin-top: 8px; }
+        
+        .room-code-display { font-size: 2.2rem; font-weight: 900; letter-spacing: 5px; color: var(--primary); background: #eee; padding: 10px; border-radius: 10px; margin: 10px 0; }
+        .player-list { list-style: none; margin: 15px 0; max-height: 150px; overflow-y: auto; }
+        .player-list li { background: #eef2ff; padding: 8px 12px; margin: 5px 0; border-radius: 6px; font-weight: bold; display: flex; justify-content: space-between; }
+
+        /* O'yin jarayoni */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: bold; }
+        .timer-circle { background: var(--primary); color: white; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+        .question-box { font-size: 1.3rem; font-weight: bold; margin: 20px 0; min-height: 60px; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .opt-btn { height: 70px; font-size: 1rem; color: white; border: none; border-radius: 10px; cursor: pointer; position: relative; }
+        .opt-0 { background: var(--red); }
+        .opt-1 { background: var(--blue); }
+        .opt-2 { background: var(--yellow); }
+        .opt-3 { background: var(--green); }
+        .opt-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        /* Admin javob belgisi */
+        .admin-correct-mark { border: 5px solid #00ff00 !important; box-shadow: 0 0 15px #00ff00; }
+        .admin-badge { background: gold; color: black; padding: 3px 8px; border-radius: 5px; font-size: 12px; font-weight: bold; }
+
+        /* AFK Modal oynasi */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-card { background: white; color: #333; padding: 30px; border-radius: 16px; max-width: 400px; width: 90%; text-align: center; animation: pop 0.3s ease; }
+        @keyframes pop { from { transform: scale(0.8); } to { transform: scale(1); } }
+    </style>
 </head>
 <body>
-  <div class="card" id="app"></div>
 
-  <script>
-    var PREFIX = "brainrush_net_v2_";
+    <!-- 1. BOSH SAHIFA VA SOZLAMALAR -->
+    <div id="home-screen" class="container">
+        <h1>⚡ BRAIN RUSH</h1>
+        
+        <input type="text" id="player-name" placeholder="Ismingizni kiriting..." maxlength="15">
 
-    var PEER_CONFIG = {
-      config: {
-        iceServers: [
-          { urls: "stun:stun.l.google.com:19302" },
-          { urls: "stun:stun1.l.google.com:19302" },
-          { urls: "stun:stun2.l.google.com:19302" },
-          { urls: "stun:global.stun.twilio.com:3478" },
-          {
-            urls: "turn:openrelay.metered.ca:80",
-            username: "openrelayproject",
-            credential: "openrelayproject"
-          },
-          {
-            urls: "turn:openrelay.metered.ca:443",
-            username: "openrelayproject",
-            credential: "openrelayproject"
-          },
-          {
-            urls: "turn:openrelay.metered.ca:443?transport=tcp",
-            username: "openrelayproject",
-            credential: "openrelayproject"
-          }
-        ]
-      }
-    };
+        <!-- O'yin Bosh Sahifa Sozlamalari -->
+        <div class="settings-box">
+            <h3 style="color: var(--primary); margin-bottom: 5px;">⚙️ O'yin Sozlamalari</h3>
+            
+            <label for="category-select">Kategoriya:</label>
+            <select id="category-select">
+                <option value="sports">⚽ Sport</option>
+                <option value="logic">🧠 Mantiq</option>
+                <option value="movies">🎬 Kino va Multfilmlar</option>
+            </select>
 
-    var CATEGORIES = {
-      sport: {
-        name: "Sport",
-        questions: [
-          // 1-5: Oson
-          { level: "Oson", q: "Futbolda bir jamoada maydonda darvozabon bilan birga nechta o‘yinchi bo‘ladi?", a: ["9 ta", "10 ta", "11 ta", "12 ta"], ok: 2 },
-          { level: "Oson", q: "Basketbolda maydonda bir jamoadan nechta o‘yinchi o‘ynaydi?", a: ["5 ta", "6 ta", "7 ta", "8 ta"], ok: 0 },
-          { level: "Oson", q: "Voleybolda maydonda bir jamoada nechta o‘yinchi bo‘ladi?", a: ["5 ta", "6 ta", "7 ta", "8 ta"], ok: 1 },
-          { level: "Oson", q: "Shaxmat taxtasida nechta katak bor?", a: ["32 ta", "48 ta", "64 ta", "81 ta"], ok: 2 },
-          { level: "Oson", q: "Tennisda o‘yin qaysi anjom bilan o‘ynaladi?", a: ["Raketka", "Kiy", "Bita", "Stik"], ok: 0 },
+            <label for="difficulty-select">Savol darajasi:</label>
+            <select id="difficulty-select">
+                <option value="oson">🟢 Oson</option>
+                <option value="orta" selected>🟡 Oʻrta</option>
+                <option value="qiyin">🔴 Qiyin</option>
+            </select>
 
-          // 6-10: O'rtacha
-          { level: "O‘rtacha", q: "Yozgi Olimpiya o‘yinlari odatda necha yilda bir marta o‘tkaziladi?", a: ["2 yilda", "3 yilda", "4 yilda", "5 yilda"], ok: 2 },
-          { level: "O‘rtacha", q: "Futbol bo‘yicha Jahon chempionati kubogini eng ko‘p yutgan terma jamoa qaysi?", a: ["Argentina", "Braziliya", "Germaniya", "Fransiya"], ok: 1 },
-          { level: "O‘rtacha", q: "Stol tennisi (ping-pong)da bir partiya odatda necha ochkogacha davom etadi?", a: ["11 ochko", "15 ochko", "21 ochko", "25 ochko"], ok: 0 },
-          { level: "O‘rtacha", q: "Qaysi sport turi «Sport qirolichasi» deb ataladi?", a: ["Suzish", "Yengil atletika", "Gimnastika", "Boks"], ok: 1 },
-          { level: "O‘rtacha", q: "Basketbolda jarima chizig‘idan kirgan to‘p necha ochko beradi?", a: ["1 ochko", "2 ochko", "3 ochko", "4 ochko"], ok: 0 },
+            <label for="time-setting">Savol vaqti (soniya):</label>
+            <input type="number" id="time-setting" value="15" min="5" max="120" placeholder="Masalan: 15">
 
-          // 11-15: Qiyin
-          { level: "Qiyin", q: "Rasmiy marafon masofasi qanchaga teng?", a: ["40,195 m", "41,195 m", "42,195 m", "43,195 m"], ok: 2 },
-          { level: "Qiyin", q: "Katta dubulg‘a (Grand Slam) turnirlaridan qaysi biri tuproq (grunt) kortda o‘tkaziladi?", a: ["Uimbldon", "Roland Garros", "Australian Open", "US Open"], ok: 1 },
-          { level: "Qiyin", q: "Futbolda qo‘shimcha vaqtning har bir bo‘limi necha daqiqa davom etadi?", a: ["10 daqiqa", "15 daqiqa", "20 daqiqa", "30 daqiqa"], ok: 1 },
-          { level: "Qiyin", q: "Olimpiya bayrog‘idagi beshta halqa nimani anglatadi?", a: ["5 ta medal", "5 ta qit’a", "5 ta sport turi", "5 ta yil"], ok: 1 },
-          { level: "Qiyin", q: "Boksda ringning o‘lchami odatda minimal necha metr bo‘ladi?", a: ["3×3 m", "4×4 m", "4.9×4.9 m", "7×7 m"], ok: 2 }
-        ]
-      },
-      mantiqiy: {
-        name: "Mantiqiy",
-        questions: [
-          // 1-5: Oson
-          { level: "Oson", q: "Soat 09:00 da. 4 soatdan keyin soat necha bo‘ladi?", a: ["12:00", "13:00", "14:00", "01:00"], ok: 1 },
-          { level: "Oson", q: "1 yilda necha oyning oxirida 28 kun bor?", a: ["1 ta oyning", "2 ta oyning", "6 ta oyning", "12 ta oyning"], ok: 3 },
-          { level: "Oson", q: "Stolda 3 ta olma bor edi. Bittasini oldingiz. Sizda nechta olma qoldi?", a: ["1 ta", "2 ta", "3 ta", "0 ta"], ok: 0 },
-          { level: "Oson", q: "Qaysi so‘z boshqalaridan farq qiladi?", a: ["Olma", "Nok", "Shaftoli", "Sabzi"], ok: 3 },
-          { level: "Oson", q: "2 + 2 × 2 nechaga teng?", a: ["6", "8", "4", "10"], ok: 0 },
+            <label for="admin-password">🔑 ADMINLIK PAROLI:</label>
+            <input type="password" id="admin-password" placeholder="Parolni kiriting...">
+        </div>
 
-          // 6-10: O'rtacha
-          { level: "O‘rtacha", q: "Ketma-ketlikni davom ettiring: 2, 6, 12, 20, ?", a: ["28", "30", "32", "36"], ok: 1 },
-          { level: "O‘rtacha", q: "5 ta mashina 5 daqiqada 5 ta detal tayyorlasa, 10 ta mashina 10 ta detalni necha daqiqada tayyorlaydi?", a: ["5 daqiqa", "10 daqiqa", "20 daqiqa", "1 daqiqa"], ok: 0 },
-          { level: "O‘rtacha", q: "Agar bugun chorshanba bo‘lsa, 10 kundan keyin haftaning qaysi kuni bo‘ladi?", a: ["Seshanba", "Juma", "Shanba", "Yakshanba"], ok: 2 },
-          { level: "O‘rtacha", q: "Qutida 5 ta qizil va 5 ta yashil paypoq bor. Qorong‘ida bir xil rangli juft olish uchun eng kamida nechta paypoq olish kerak?", a: ["2 ta", "3 ta", "5 ta", "6 ta"], ok: 1 },
-          { level: "O‘rtacha", q: "Ketma-ketlikda keyingi son qaysi: 1, 1, 2, 3, 5, 8, ?", a: ["11", "12", "13", "15"], ok: 2 },
+        <button onclick="createRoom()">🎮 Xona Yaratish (Host)</button>
+        <hr style="margin: 15px 0; border: 0; border-top: 1px solid #ddd;">
+        <input type="text" id="join-code" placeholder="Xona kodini kiriting (Masalan: 4829)" maxlength="6">
+        <button class="secondary" onclick="joinRoom()">🚀 Xonaga Qo'shilish</button>
+        <p id="status-msg" style="color: red; margin-top: 10px; font-size: 14px;"></p>
+    </div>
 
-          // 11-15: Qiyin
-          { level: "Qiyin", q: "Qutida 4 ta qizil va 6 ta ko‘k shar bor. Ko‘rmay turib albatta har ikki rangdan kamida 1 tadan olish uchun eng kamida nechta shar olish kerak?", a: ["2 ta", "5 ta", "7 ta", "8 ta"], ok: 2 },
-          { level: "Qiyin", q: "Agar bugun dushanba bo‘lsa, 100 kundan keyin haftaning qaysi kuni bo‘ladi?", a: ["Chorshanba", "Payshanba", "Juma", "Shanba"], ok: 0 },
-          { level: "Qiyin", q: "3 ta odam 3 ta uyni 3 kunda qursa, 6 ta odam 6 ta uyni necha kunda quradi?", a: ["3 kun", "6 kun", "9 kun", "2 kun"], ok: 0 },
-          { level: "Qiyin", q: "Soat millari bir kecha-kunduzda (24 soatda) soat va minut millari necha marta ustma-ust tushadi?", a: ["20 marta", "22 marta", "24 marta", "48 marta"], ok: 1 },
-          { level: "Qiyin", q: "Xonada 4 ta burchak bor. Har bir burchakda 1 tadan mushuk o‘tiribdi. Har bir mushukning qarshisida 3 ta mushuk o‘tirgan bo‘lsa, xonada jami nechta mushuk bor?", a: ["16 ta", "12 ta", "4 ta", "8 ta"], ok: 2 }
-        ]
-      },
-      kino: {
-        name: "Kino va multfilm",
-        questions: [
-          // 1-5: Oson
-          { level: "Oson", q: "«Shrek» multfilmidagi asosiy yashil maxluqning sodiq do‘sti kim?", a: ["Eshak", "Mushuk", "Ayig‘", "Ot"], ok: 0 },
-          { level: "Oson", q: "«Kung Fu Panda» multfilmi bosh qahramoni ismi nima?", a: ["Po", "Shifu", "Tigress", "Crane"], ok: 0 },
-          { level: "Oson", q: "«O‘rgimchak odam» (Spider-Man) qahramoni qaysi hayvon chaqishidan keyin kuchga ega bo‘ladi?", a: ["Chumoli", "O‘rgimchak", "Ari", "Chayon"], ok: 1 },
-          { level: "Oson", q: "«Tom va Jerry» multfilmida qaysi qahramon sichqon?", a: ["Tom", "Jerry", "Spike", "Tuffy"], ok: 1 },
-          { level: "Oson", q: "«Muzlik davri» (Ice Age) multfilmidagi yong‘oq izlovchi qahramon kim?", a: ["Sid", "Manny", "Diego", "Scrat"], ok: 3 },
+    <!-- 2. KUTISH ZALI (LOBBY) -->
+    <div id="lobby-screen" class="container hidden">
+        <h2>Xona Kodi:</h2>
+        <div class="room-code-display" id="display-room-code">----</div>
+        <p id="lobby-settings-info" style="font-size: 14px; color: #666;"></p>
+        <div id="admin-status-banner" class="hidden" style="margin: 10px 0;">
+            <span class="admin-badge">👑 ADMIN REJIMI FAOL (Javoblar ko'rinadi)</span>
+        </div>
 
-          // 6-10: O'rtacha
-          { level: "O‘rtacha", q: "«Qirol Sher» (The Lion King, 1994) multfilmida Simbaning otasi ismi nima?", a: ["Scar", "Mufasa", "Rafiki", "Zazu"], ok: 1 },
-          { level: "O‘rtacha", q: "«O‘yinchoqlar tarixi» (Toy Story) filmidagi kosmonavt o‘yinchoq kim?", a: ["Woody", "Buzz Lightyear", "Rex", "Hamm"], ok: 1 },
-          { level: "O‘rtacha", q: "«Uddalab bo‘lmas topshiriq» (Mission: Impossible) filmlaridagi bosh rol ijrochisi kim?", a: ["Brad Pitt", "Tom Cruise", "Matt Damon", "Keanu Reeves"], ok: 1 },
-          { level: "O‘rtacha", q: "«Garri Potter» filmlaridagi sehrgarlik maktabi qanday ataladi?", a: ["Hogwarts", "Narnia", "Gotham", "Pandora"], ok: 0 },
-          { level: "O‘rtacha", q: "«Avatar» (2009) filmi rejissyori kim?", a: ["Steven Spielberg", "James Cameron", "Christopher Nolan", "Ridley Scott"], ok: 1 },
+        <h3 style="margin-top: 15px;">O'yinchilar:</h3>
+        <ul class="player-list" id="player-list"></ul>
 
-          // 11-15: Qiyin
-          { level: "Qiyin", q: "«Ruhlar olib ketgan» (Spirited Away) anime filmi rejissyori kim?", a: ["Hayao Miyazaki", "Makoto Shinkai", "Mamoru Hosoda", "Satoshi Kon"], ok: 0 },
-          { level: "Qiyin", q: "«Inception» (Boshlanish, 2010) filmining rejissyori kim?", a: ["Denis Villeneuve", "Christopher Nolan", "Quentin Tarantino", "David Fincher"], ok: 1 },
-          { level: "Qiyin", q: "Pixar studiyasining to‘liq metrajli ilk kompyuter animatsion filmi qaysi?", a: ["A Bug's Life", "Toy Story", "Monsters, Inc.", "Finding Nemo"], ok: 1 },
-          { level: "Qiyin", q: "«Forrest Gump» filmida bosh rolni ijro etgan aktyor kim?", a: ["Tom Hanks", "Robert De Niro", "Al Pacino", "Morgan Freeman"], ok: 0 },
-          { level: "Qiyin", q: "«The Godfather» (Cho‘qintirgan ota, 1972) filmining rejissyori kim?", a: ["Martin Scorsese", "Francis Ford Coppola", "Stanley Kubrick", "Alfred Hitchcock"], ok: 1 }
-        ]
-      }
-    };
+        <button id="start-game-btn" class="success hidden" onclick="startGame()">▶️ O'YINNI BOSHLASH</button>
+        <p id="waiting-text" class="hidden" style="color: #666; font-style: italic;">Xona egasi o'yinni boshlashini kuting...</p>
+    </div>
 
-    var app = document.getElementById("app");
-    var peer = null;
-    var role = null;
-    var roomCode = "";
-    var selectedCategory = "sport";
-    var connections = [];
-    var hostConn = null;
-    var players = {};
-    var qIndex = 0;
+    <!-- 3. O'YIN EKRANI -->
+    <div id="game-screen" class="container hidden">
+        <div class="top-bar">
+            <span id="question-counter">Savol: 1/15</span>
+            <span id="admin-game-badge" class="admin-badge hidden">👑 ADMIN</span>
+            <span>Ball: <b id="my-score">0</b></span>
+            <div class="timer-circle" id="timer-display">15</div>
+        </div>
 
-    function activeQuestions() {
-      return CATEGORIES[selectedCategory].questions;
-    }
+        <div class="question-box" id="question-text">Savol yuklanmoqda...</div>
 
-    function randomCode() {
-      var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      var out = "";
-      for (var i = 0; i < 5; i++) {
-        out += chars[Math.floor(Math.random() * chars.length)];
-      }
-      return out;
-    }
+        <div class="options-grid" id="options-container">
+            <button class="opt-btn opt-0" onclick="submitAnswer(0)" id="opt-0"></button>
+            <button class="opt-btn opt-1" onclick="submitAnswer(1)" id="opt-1"></button>
+            <button class="opt-btn opt-2" onclick="submitAnswer(2)" id="opt-2"></button>
+            <button class="opt-btn opt-3" onclick="submitAnswer(3)" id="opt-3"></button>
+        </div>
+        <p id="answer-feedback" style="margin-top: 15px; font-weight: bold;"></p>
+    </div>
 
-    function broadcast(data) {
-      for (var i = 0; i < connections.length; i++) {
-        if (connections[i].open) connections[i].send(data);
-      }
-    }
+    <!-- 4. NATIJALAR (LEADERBOARD) -->
+    <div id="result-screen" class="container hidden">
+        <h1>🏆 Yakuniy Natijalar</h1>
+        <ul class="player-list" id="final-leaderboard"></ul>
+        <button onclick="location.reload()">🔄 Bosh Sahifaga Qaytish</button>
+    </div>
 
-    function initHome() {
-      var hashCode = location.hash.replace("#", "").trim().toUpperCase();
-      if (hashCode) {
-        renderJoinForm(hashCode);
-        return;
-      }
-      app.innerHTML =
-        "<h1>⚡ Brain Rush</h1>" +
-        "<p>Har kim o‘z internetida (Wi-Fi yoki mobil) ulanib o‘ynay oladi</p>" +
-        "<button class=\"btn-green\" onclick=\"renderHostSetup()\">Boshlovchi (Xona yaratish)</button>" +
-        "<button class=\"btn-blue\" onclick=\"renderJoinForm('')\">Kod bilan kirish</button>";
-    }
+    <!-- AFK OGOHLANTIRISH OYNASI -->
+    <div id="afk-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h1 style="color: var(--red); font-size: 2.2rem;">ARE YOU AFK ?</h1>
+            <p style="margin: 15px 0; font-size: 16px;">Siz ketma-ket 2 ta savolga javob berishga ulgurmadingiz!</p>
+            <button class="danger" onclick="confirmAfkReset()">HA</button>
+        </div>
+    </div>
 
-    function renderHostSetup() {
-      app.innerHTML =
-        "<h2>Bo‘limni tanlang</h2>" +
-        "<p>Har bir bo‘limda 15 ta savol: 5 oson, 5 o‘rtacha, 5 qiyin</p>" +
-        "<select id=\"catSelect\">" +
-          "<option value=\"sport\">🏅 Sport (15 savol)</option>" +
-          "<option value=\"mantiqiy\">🧠 Mantiqiy (15 savol)</option>" +
-          "<option value=\"kino\">🎬 Kino va multfilm (15 savol)</option>" +
-        "</select>" +
-        "<button class=\"btn-green\" onclick=\"startHost()\">Xona ochish</button>" +
-        "<button class=\"btn-blue\" onclick=\"initHome()\">Orqaga</button>";
-    }
-
-    function renderJoinForm(prefillCode) {
-      app.innerHTML =
-        "<h2>O‘yinga kirish</h2>" +
-        "<p>O‘zingizning Wi-Fi yoki mobil internetingizdan ulanishingiz mumkin</p>" +
-        "<input id=\"codeInput\" placeholder=\"Xona kodi (masalan: HDSZS)\" value=\"" + prefillCode + "\" />" +
-        "<input id=\"nameInput\" placeholder=\"Ismingiz\" />" +
-        "<button class=\"btn-blue\" onclick=\"joinRoom()\">Ulanish</button>";
-    }
-
-    function startHost() {
-      var sel = document.getElementById("catSelect");
-      if (sel) selectedCategory = sel.value;
-
-      role = "host";
-      roomCode = randomCode();
-      location.hash = roomCode;
-      players = {};
-      connections = [];
-      qIndex = 0;
-
-      app.innerHTML =
-        "<h2>Xona yaratilmoqda...</h2>" +
-        "<p>Bo‘lim: " + CATEGORIES[selectedCategory].name + " (15 savol)</p>" +
-        "<div class=\"status\">Tashqi tarmoqlar uchun ulanish tayyorlanmoqda...</div>";
-
-      if (peer && !peer.destroyed) peer.destroy();
-      peer = new Peer(PREFIX + roomCode, PEER_CONFIG);
-
-      peer.on("open", function() {
-        renderLobbyHost();
-      });
-
-      peer.on("error", function(err) {
-        var msg = "Xona ochilmadi. Qayta urining.";
-        if (err && err.type === "unavailable-id") {
-          msg = "Bu xona kodi band bo‘lib qoldi. Qayta bosing.";
+<script>
+    // --- SAVOLLAR BAZASI (Darajalar bo'yicha: oson, orta, qiyin) ---
+    const questionsDB = {
+        sports: {
+            oson: [
+                { q: "Futbol jamoasida maydonda nechta o'yinchi bo'ladi?", opts: ["9", "10", "11", "12"], a: 2 },
+                { q: "Basketbol to'pi qaysi rangda bo'ladi?", opts: ["Ko'k", "To'q sariq", "Yashil", "Qora"], a: 1 },
+                { q: "Olimpiya o'yinlari necha yilda bir marta o'tkaziladi?", opts: ["2 yil", "3 yil", "4 yil", "5 yil"], a: 2 }
+            ],
+            orta: [
+                { q: "2022-yilgi Jahon chempionatida qaysi davlat g'olib bo'lgan?", opts: ["Fransiya", "Braziliya", "Argentina", "Germaniya"], a: 2 },
+                { q: "Tennisda '0' ochko qanday ataladi?", opts: ["Zero", "Love", "Nil", "Null"], a: 1 },
+                { q: "Shaxmat taxtasida jami nechta katak bor?", opts: ["32", "48", "64", "81"], a: 2 }
+            ],
+            qiyin: [
+                { q: "Formula-1 tarixida eng ko'p chempion bo'lgan ikki poygachi kim?", opts: ["Senna va Prost", "Shumaxer va Hemilton", "Fettel va Alonso", "Fersteppen va Lauda"], a: 1 },
+                { q: "Marafon yugurish masofasi aniq necha kilometr?", opts: ["40.195 km", "42.195 km", "45.000 km", "38.500 km"], a: 1 },
+                { q: "Boksda og'ir vazn toifasi necha kilogrammdan boshlanadi?", opts: ["81 kg", "86 kg", "91+ kg", "100 kg"], a: 2 }
+            ]
+        },
+        logic: {
+            oson: [
+                { q: "2 + 2 * 2 nechaga teng?", opts: ["8", "6", "4", "10"], a: 1 },
+                { q: "Qaysi oyda 28 kun bor?", opts: ["Faqat Fevralda", "Hech qaysisida", "Barcha oylarda", "Dekabrda"], a: 2 },
+                { q: "1 kg temir og'irmi yoki 1 kg paxta?", opts: ["Temir", "Paxta", "Ikkalasi teng", "Bilmayman"], a: 2 }
+            ],
+            orta: [
+                { q: "3 ta mushuk 3 ta sichqonni 3 daqiqada tutsa, 100 ta mushuk 100 ta sichqonni necha daqiqada tutadi?", opts: ["100 daqiqa", "1 daqiqa", "3 daqiqa", "30 daqiqa"], a: 2 },
+                { q: "Stolda 5 ta sham yonib turibdi. 2 tasini puflab o'chirdingiz. Nechta sham qoladi?", opts: ["3 ta", "2 ta", "5 ta", "0 ta"], a: 1 },
+                { q: "Ketma-ketlikni davom ettiring: 2, 6, 12, 20, ...", opts: ["28", "30", "32", "24"], a: 1 }
+            ],
+            qiyin: [
+                { q: "Soat 3:15 bo'lganda soat va minut millari orasidagi burchak necha gradus?", opts: ["0°", "7.5°", "15°", "5°"], a: 1 },
+                { q: "Bir kishi 10-qavatda yashaydi. Pastga liftda tushadi, tepaga 7-qavatgacha liftda chiqib qolganini piyoda chiqadi. Nega?", opts: ["Sport uchun", "Bo'yi yetmaydi", "Lift buzilgan", "Qo'shnisinikiga kiradi"], a: 1 },
+                { q: "Agar 5 ta mashina 5 daqiqada 5 ta detal yasasa, 100 ta mashina 100 ta detalni necha daqiqada yasaydi?", opts: ["100", "20", "5", "1"], a: 2 }
+            ]
+        },
+        movies: {
+            oson: [
+                { q: "Shrekning eng yaqin do'sti qaysi hayvon?", opts: ["Mushuk", "Eshak", "Ajdaho", "Bo'ri"], a: 1 },
+                { q: "'O'rgimchak odam'ning haqiqiy ismi nima?", opts: ["Bryus Ueyn", "Klark Kent", "Piter Parker", "Toni Stark"], a: 2 },
+                { q: "Elza va Anna qaysi multfilm qahramonlari?", opts: ["Moana", "Muzyurak (Frozen)", "Rapunsel", "Zolushka"], a: 1 }
+            ],
+            orta: [
+                { q: "'Temir odam' (Iron Man) kostyumini kim yaratgan?", opts: ["Stiv Rojers", "Toni Stark", "Bryus Banner", "Nik Fyuri"], a: 1 },
+                { q: "Garri Potter qaysi fakultetda o'qigan?", opts: ["Slizerin", "Kogtevran", "Griffindor", "Puffenduy"], a: 2 },
+                { q: "'Titanik' kemasi nechanchi yilda cho'kib ketgan?", opts: ["1905", "1912", "1920", "1898"], a: 1 }
+            ],
+            qiyin: [
+                { q: "'Inception' (Muqaddima) filmining rejissyori kim?", opts: ["Stiven Spilberg", "Kristofer Nolan", "Kventin Tarantino", "Jeyms Kemeron"], a: 1 },
+                { q: "Oskar tarixida eng ko'p (11 ta) haykalcha olgan filmlardan biri qaysi?", opts: ["Avatar", "Uzuklar hukmdori: Qirolning qaytishi", "Gladiator", "Interstellar"], a: 1 },
+                { q: "'Matritsa' filmida Neo qaysi rangdagi tabletkani tanlaydi?", opts: ["Ko'k", "Qizil", "Yashil", "Sariq"], a: 1 }
+            ]
         }
-        app.innerHTML =
-          "<h2>Xatolik</h2>" +
-          "<p>" + msg + "</p>" +
-          "<button class=\"btn-blue\" onclick=\"startHost()\">Qayta</button>";
-      });
+    };
 
-      peer.on("connection", function(conn) {
-        connections.push(conn);
-        conn.on("data", function(msg) {
-          if (msg.type === "join") {
-            players[conn.peer] = { name: msg.name || "O‘yinchi", score: 0, answered: false };
-            renderLobbyHost();
-          }
-          if (msg.type === "answer" && players[conn.peer] && !players[conn.peer].answered) {
-            var qs = activeQuestions();
-            players[conn.peer].answered = true;
-            if (msg.idx === qs[qIndex].ok) {
-              var bonus = qIndex < 5 ? 1000 : (qIndex < 10 ? 1500 : 2000);
-              players[conn.peer].score += bonus;
+    // --- GLOBAL O'ZGARUVCHILAR ---
+    let peer = null;
+    let isHost = false;
+    let connections = []; // Host uchun ulangan o'yinchilar
+    let hostConn = null;    // Client uchun hostga ulanish
+    
+    let myName = "";
+    let isAdmin = false;
+    let myScore = 0;
+    let missedQuestionsCount = 0; // AFK hisoblagich (2 taga yetsa AFK chiqadi)
+    let hasAnsweredCurrent = false;
+
+    // O'yin sozlamalari
+    let gameSettings = {
+        category: 'sports',
+        difficulty: 'orta',
+        timeLimit: 15
+    };
+
+    let currentQuestions = [];
+    let currentQIndex = 0;
+    let timerInterval = null;
+    let playersData = {}; // { peerId: { name: "Ali", score: 0 } }
+
+    // --- ADMIN PAROLINI TEKSHIRISH ---
+    function checkAdminPassword() {
+        const pass = document.getElementById('admin-password').value.trim();
+        if (pass === "group1726") {
+            isAdmin = true;
+            document.getElementById('admin-status-banner').classList.remove('hidden');
+            document.getElementById('admin-game-badge').classList.remove('hidden');
+        } else {
+            isAdmin = false;
+        }
+    }
+
+    // --- 1. XONA YARATISH (HOST - HAR QANDAY TARMOQDAN ULANISH UCHUN PEERJS) ---
+    function createRoom() {
+        myName = document.getElementById('player-name').value.trim();
+        if (!myName) return alert("Iltimos, ismingizni kiriting!");
+
+        checkAdminPassword();
+        isHost = true;
+
+        // Sozlamalarni o'qish
+        gameSettings.category = document.getElementById('category-select').value;
+        gameSettings.difficulty = document.getElementById('difficulty-select').value;
+        let customTime = parseInt(document.getElementById('time-setting').value);
+        gameSettings.timeLimit = (customTime && customTime >= 5) ? customTime : 15;
+
+        // 4 xonali tasodifiy xona kodi
+        const roomCode = Math.floor(1000 + Math.random() * 9000).toString();
+        const peerId = "brainrush-" + roomCode;
+
+        document.getElementById('status-msg').innerText = "Global tarmoqqa ulanmoqda...";
+
+        // PeerJS bulutli serveri (STUN serverlar bilan har qanday 4G/Wi-Fi tarmoqdan ishlaydi)
+        peer = new Peer(peerId, {
+            config: {
+                'iceServers': [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
             }
-            renderHostQuestion();
-          }
         });
-        conn.on("close", function() {
-          delete players[conn.peer];
-          connections = connections.filter(function(x) { return x !== conn; });
-          if (role === "host" && qIndex === 0) renderLobbyHost();
+
+        peer.on('open', (id) => {
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            document.getElementById('display-room-code').innerText = roomCode;
+            document.getElementById('start-game-btn').classList.remove('hidden');
+            document.getElementById('lobby-settings-info').innerText = 
+                `Daraja: ${gameSettings.difficulty.toUpperCase()} | Vaqt: ${gameSettings.timeLimit} soniya`;
+
+            playersData[peer.id] = { name: myName, score: 0 };
+            updateLobbyPlayers();
         });
-      });
+
+        peer.on('connection', (conn) => {
+            connections.push(conn);
+            conn.on('data', (data) => handleHostData(conn, data));
+            conn.on('close', () => {
+                delete playersData[conn.peer];
+                broadcast({ type: 'UPDATE_PLAYERS', players: playersData });
+                updateLobbyPlayers();
+            });
+        });
+
+        peer.on('error', (err) => {
+            document.getElementById('status-msg').innerText = "Tarmoq xatosi: Qayta urinib ko'ring.";
+        });
     }
 
-    function renderLobbyHost() {
-      var catName = CATEGORIES[selectedCategory].name;
-      var shareUrl = location.origin + location.pathname + "#" + roomCode;
-      var keys = Object.keys(players);
-      var list = "";
-      for (var i = 0; i < keys.length; i++) {
-        var p = players[keys[i]];
-        list += "<li><span>" + p.name + "</span><strong>" + p.score + " ball</strong></li>";
-      }
-      if (!list) list = "<li><span>Hali hech kim kirmadi...</span></li>";
-
-      app.innerHTML =
-        "<div class=\"badge\">Bo‘lim: " + catName + " • 15 savol</div>" +
-        "<p>Xona kodi:</p>" +
-        "<div class=\"code-box\">" + roomCode + "</div>" +
-        "<p style=\"font-size:13px; word-break:break-all;\">" + shareUrl + "</p>" +
-        "<h3>O‘yinchilar (" + keys.length + "):</h3>" +
-        "<ul class=\"players\">" + list + "</ul>" +
-        "<button class=\"btn-green\" onclick=\"sendQuestion(0)\">O‘yinni boshlash</button>" +
-        "<button class=\"btn-purple\" onclick=\"renderHostSetup()\">Bo‘limni o‘zgartirish</button>";
-    }
-
-    function sendQuestion(index) {
-      qIndex = index;
-      var qs = activeQuestions();
-      var keys = Object.keys(players);
-      for (var i = 0; i < keys.length; i++) {
-        players[keys[i]].answered = false;
-      }
-      var item = qs[qIndex];
-      broadcast({
-        type: "question",
-        categoryName: CATEGORIES[selectedCategory].name,
-        level: item.level,
-        qIndex: qIndex,
-        q: item.q,
-        a: item.a,
-        total: qs.length
-      });
-      renderHostQuestion();
-    }
-
-    function renderHostQuestion() {
-      var qs = activeQuestions();
-      var item = qs[qIndex];
-      var keys = Object.keys(players);
-      var answeredCount = 0;
-      for (var i = 0; i < keys.length; i++) {
-        if (players[keys[i]].answered) answeredCount++;
-      }
-      var isLast = qIndex >= qs.length - 1;
-
-      var optsHtml = "";
-      for (var j = 0; j < item.a.length; j++) {
-        optsHtml += "<div class=\"c" + j + "\" style=\"padding:14px; border-radius:12px; font-weight:700;\">" + item.a[j] + "</div>";
-      }
-
-      var nextAction = isLast ? "finishHost()" : ("sendQuestion(" + (qIndex + 1) + ")");
-      var nextLabel = isLast ? "Natijani yakunlash" : "Keyingi savol";
-
-      app.innerHTML =
-        "<div class=\"badge\">" + CATEGORIES[selectedCategory].name + " • " + item.level + "</div>" +
-        "<p>Savol " + (qIndex + 1) + " / " + qs.length + "</p>" +
-        "<h2>" + item.q + "</h2>" +
-        "<div class=\"grid\">" + optsHtml + "</div>" +
-        "<p style=\"margin-top:14px;\">Javob berdi: " + answeredCount + " / " + keys.length + "</p>" +
-        "<button class=\"btn-green\" onclick=\"" + nextAction + "\">" + nextLabel + "</button>";
-    }
-
-    function finishHost() {
-      var keys = Object.keys(players);
-      var ranking = [];
-      for (var i = 0; i < keys.length; i++) ranking.push(players[keys[i]]);
-      ranking.sort(function(a, b) { return b.score - a.score; });
-      broadcast({ type: "end", ranking: ranking });
-
-      var rankHtml = "";
-      for (var j = 0; j < ranking.length; j++) {
-        rankHtml += "<li><span>#" + (j + 1) + " " + ranking[j].name + "</span><strong>" + ranking[j].score + " ball</strong></li>";
-      }
-
-      app.innerHTML =
-        "<div class=\"badge\">Bo‘lim: " + CATEGORIES[selectedCategory].name + "</div>" +
-        "<h2>🏆 Yakuniy natija</h2>" +
-        "<ul class=\"players\">" + rankHtml + "</ul>" +
-        "<button class=\"btn-blue\" onclick=\"renderLobbyHost()\">Shu bo‘limda yangi raund</button>" +
-        "<button class=\"btn-green\" onclick=\"renderHostSetup()\">Boshqa bo‘lim tanlash</button>";
-    }
-
+    // --- 2. XONAGA QO'SHILISH (CLIENT - MOBIL TARMOQ YOKI WI-FI ORQALI) ---
     function joinRoom() {
-      role = "player";
-      roomCode = document.getElementById("codeInput").value.trim().toUpperCase();
-      var name = document.getElementById("nameInput").value.trim() || "O‘yinchi";
-      if (!roomCode) {
-        alert("Xona kodini kiriting");
-        return;
-      }
+        myName = document.getElementById('player-name').value.trim();
+        const code = document.getElementById('join-code').value.trim();
+        if (!myName || !code) return alert("Ism va xona kodini kiriting!");
 
-      location.hash = roomCode;
-      app.innerHTML =
-        "<h2>Boshlovchiga ulanmoqda...</h2>" +
-        "<p>Xona: " + roomCode + "</p>" +
-        "<div class=\"status\">Boshqa tarmoq orqali ham ulanishga harakat qilinmoqda...</div>";
+        checkAdminPassword();
+        isHost = false;
+        document.getElementById('status-msg').innerText = "Xonaga ulanmoqda...";
 
-      if (peer && !peer.destroyed) peer.destroy();
-      peer = new Peer(PEER_CONFIG);
-
-      peer.on("open", function() {
-        hostConn = peer.connect(PREFIX + roomCode, { reliable: true });
-
-        var timeoutTimer = setTimeout(function() {
-          if (!hostConn || !hostConn.open) {
-            app.innerHTML =
-              "<h2>Ulanish cho‘zildi</h2>" +
-              "<p>Xona kodi to‘g‘riligini yoki boshlovchi sahifasi ochiqligini tekshiring.</p>" +
-              "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta urinish</button>";
-          }
-        }, 12000);
-
-        hostConn.on("open", function() {
-          clearTimeout(timeoutTimer);
-          hostConn.send({ type: "join", name: name });
-          app.innerHTML =
-            "<h2>Ulandi!</h2>" +
-            "<p>Boshlovchi o‘yinni boshlashini kuting...</p>";
-        });
-
-        hostConn.on("data", function(msg) {
-          if (msg.type === "question") {
-            var btns = "";
-            for (var i = 0; i < msg.a.length; i++) {
-              btns += "<button class=\"c" + i + "\" onclick=\"sendAnswer(" + i + ")\">" + msg.a[i] + "</button>";
+        peer = new Peer({
+            config: {
+                'iceServers': [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
             }
-            app.innerHTML =
-              "<div class=\"badge\">" + msg.categoryName + " • " + msg.level + "</div>" +
-              "<p>Savol " + (msg.qIndex + 1) + " / " + msg.total + "</p>" +
-              "<h2>" + msg.q + "</h2>" +
-              "<div class=\"grid\">" + btns + "</div>";
-          }
-          if (msg.type === "end") {
-            var rows = "";
-            for (var j = 0; j < msg.ranking.length; j++) {
-              rows += "<li><span>#" + (j + 1) + " " + msg.ranking[j].name + "</span><strong>" + msg.ranking[j].score + " ball</strong></li>";
-            }
-            app.innerHTML =
-              "<h2>🏆 O‘yin tugadi</h2>" +
-              "<ul class=\"players\">" + rows + "</ul>";
-          }
         });
 
-        hostConn.on("close", function() {
-          clearTimeout(timeoutTimer);
-          app.innerHTML =
-            "<h2>Aloqa uzildi</h2>" +
-            "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta ulanish</button>";
-        });
+        peer.on('open', () => {
+            hostConn = peer.connect("brainrush-" + code);
 
-        hostConn.on("error", function() {
-          clearTimeout(timeoutTimer);
-          app.innerHTML =
-            "<h2>Ulanib bo‘lmadi</h2>" +
-            "<p>Xona kodi noto‘g‘ri yoki boshlovchi yopiq.</p>" +
-            "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta urinish</button>";
-        });
-      });
+            hostConn.on('open', () => {
+                document.getElementById('home-screen').classList.add('hidden');
+                document.getElementById('lobby-screen').classList.remove('hidden');
+                document.getElementById('display-room-code').innerText = code;
+                document.getElementById('waiting-text').classList.remove('hidden');
 
-      peer.on("error", function() {
-        app.innerHTML =
-          "<h2>Tarmoq xatoligi</h2>" +
-          "<p>Internetingizni tekshirib, qayta urinib ko‘ring.</p>" +
-          "<button class=\"btn-blue\" onclick=\"location.reload()\">Qayta urinish</button>";
-      });
+                hostConn.send({ type: 'JOIN', name: myName });
+            });
+
+            hostConn.on('data', (data) => handleClientData(data));
+            hostConn.on('error', () => {
+                document.getElementById('status-msg').innerText = "Xona topilmadi!";
+            });
+        });
     }
 
-    function sendAnswer(idx) {
-      if (hostConn && hostConn.open) {
-        hostConn.send({ type: "answer", idx: idx });
-        app.innerHTML =
-          "<h2>Javob yuborildi!</h2>" +
-          "<p>Keyingi savolni kuting...</p>";
-      }
+    // --- MA'LUMOT ALMASHINUVI (HOST) ---
+    function handleHostData(conn, data) {
+        if (data.type === 'JOIN') {
+            playersData[conn.peer] = { name: data.name, score: 0 };
+            broadcast({ type: 'UPDATE_PLAYERS', players: playersData, settings: gameSettings });
+            updateLobbyPlayers();
+        } else if (data.type === 'SCORE_UPDATE') {
+            if (playersData[conn.peer]) {
+                playersData[conn.peer].score = data.score;
+            }
+        }
     }
 
-    initHome();
-  </script>
-</body>
-</html>
+    function broadcast(msg) {
+        connections.forEach(c => { if (c.open) c.send(msg); });
+    }
+
+    // --- MA'LUMOT ALMASHINUVI (CLIENT) ---
+    function handleClientData(data) {
+        if (data.type === 'UPDATE_PLAYERS') {
+            playersData = data.players;
+            if (data.settings) {
+                gameSettings = data.settings;
+                document.getElementById('lobby-settings-info').innerText = 
+                    `Daraja: ${gameSettings.difficulty.toUpperCase()} | Vaqt: ${gameSettings.timeLimit} soniya`;
+            }
+            updateLobbyPlayers();
+        } else if (data.type === 'START_GAME') {
+            currentQuestions = data.questions;
+            gameSettings = data.settings;
+            startClientGameUI();
+        } else if (data.type === 'NEXT_QUESTION') {
+            loadQuestion(data.index);
+        } else if (data.type === 'END_GAME') {
+            playersData = data.players;
+            showFinalResults();
+        }
+    }
+
+    function updateLobbyPlayers() {
+        const list = document.getElementById('player-list');
+        list.innerHTML = "";
+        Object.values(playersData).forEach(p => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span>👤 ${p.name}</span> <span>${p.score} ball</span>`;
+            list.appendChild(li);
+        });
+    }
+
+    // --- O'YINNI BOSHLASH ---
+    function startGame() {
+        // Tanlangan kategoriya va darajaga mos savollarni olish
+        currentQuestions = questionsDB[gameSettings.category][gameSettings.difficulty];
+        
+        broadcast({ 
+            type: 'START_GAME', 
+            questions: currentQuestions, 
+            
